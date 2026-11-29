@@ -13,22 +13,22 @@ async function findMediaReferences(reference, database = pool) {
     const [rows] = await database.query(
         `
         SELECT request_id, file_name, 'customer_photo' AS media_kind
-        FROM customer_photos WHERE file_path = ?
+        FROM customer_photos WHERE file_path COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT request_id, file_name, 'service_report_media' AS media_kind
-        FROM service_report_media WHERE file_path = ?
+        FROM service_report_media WHERE file_path COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT tr.request_id, tp.file_name, 'technician_photo' AS media_kind
         FROM technician_photos tp
         INNER JOIN technician_reports tr
             ON tr.id COLLATE utf8mb4_unicode_ci = tp.report_id COLLATE utf8mb4_unicode_ci
-        WHERE tp.file_path = ?
+        WHERE tp.file_path COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT request_id, NULL AS file_name, 'service_report' AS media_kind
-        FROM service_reports WHERE report_file_path = ?
+        FROM service_reports WHERE report_file_path COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT request_id, quotation_file_name AS file_name, 'quotation' AS media_kind
-        FROM quotations WHERE quotation_file_url = ?
+        FROM quotations WHERE quotation_file_url COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT q.request_id, versions.file_name, 'quotation_revision' AS media_kind
         FROM quotation_revision_files versions
@@ -37,16 +37,16 @@ async function findMediaReferences(reference, database = pool) {
         WHERE versions.file_url COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT request_id, payment_proof_name AS file_name, 'quotation_payment' AS media_kind
-        FROM quotations WHERE payment_proof_url = ?
+        FROM quotations WHERE payment_proof_url COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT request_id, invoice_file_name AS file_name, 'invoice' AS media_kind
-        FROM invoices WHERE invoice_file_url = ?
+        FROM invoices WHERE invoice_file_url COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT i.request_id, ip.payment_proof_name AS file_name, 'invoice_payment' AS media_kind
         FROM invoice_payments ip
         INNER JOIN invoices i
             ON i.id COLLATE utf8mb4_unicode_ci = ip.invoice_id COLLATE utf8mb4_unicode_ci
-        WHERE ip.payment_proof_url = ?
+        WHERE ip.payment_proof_url COLLATE utf8mb4_0900_ai_ci = ?
         `,
         Array(9).fill(reference)
     );
