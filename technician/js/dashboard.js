@@ -30,8 +30,9 @@ function loadTechnicianInfo(){
 function showError(message){ const el=document.getElementById("dashboardError"); if(el){el.textContent=message||"Unable to load dashboard.";el.hidden=false;} }
 function hideError(){ const el=document.getElementById("dashboardError"); if(el){el.textContent="";el.hidden=true;} }
 function renderSummary(){
-    const counts={assigned:0,in_progress:0,completed:0};
+    const counts={pending:0,assigned:0,in_progress:0,completed:0};
     requests.forEach(r=>{ if(Object.prototype.hasOwnProperty.call(counts,r.status)) counts[r.status]++; });
+    document.getElementById("pendingCount").textContent=counts.pending;
     document.getElementById("assignedCount").textContent=counts.assigned;
     document.getElementById("progressCount").textContent=counts.in_progress;
     document.getElementById("completedCount").textContent=counts.completed;

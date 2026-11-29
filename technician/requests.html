@@ -23,6 +23,8 @@
                         class="nav-icon">▦</span><span>Dashboard</span></a>
                 <a href="requests.html" class="technician-nav-item active"><span class="nav-icon">▤</span><span>My
                         Work</span></a>
+                <a href="in-progress.html" class="technician-nav-item"><span class="nav-icon">◷</span><span>In
+                        Progress</span></a>
             </nav>
             <div class="technician-sidebar-footer">
                 <div class="technician-profile">
@@ -55,6 +57,7 @@
                                 id="searchInput" type="search" placeholder="Request code, customer or address"></div>
                         <div class="filter-field"><label for="statusFilter">Status</label><select id="statusFilter">
                                 <option value="">All Statuses</option>
+                                <option value="pending">Pending</option>
                                 <option value="assigned">Assigned</option>
                                 <option value="in_progress">In Progress</option>
                                 <option value="waiting_parts">Waiting Parts</option>
@@ -78,6 +81,8 @@
                 </section>
                 <section class="work-tabs" aria-label="Work status">
                     <button class="work-tab active" data-status="">All <span id="allTabCount">0</span></button>
+                    <button class="work-tab" data-status="pending">Pending <span
+                            id="pendingTabCount">0</span></button>
                     <button class="work-tab" data-status="assigned">Assigned <span
                             id="assignedTabCount">0</span></button>
                     <button class="work-tab" data-status="in_progress">In Progress <span

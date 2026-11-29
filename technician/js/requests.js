@@ -7,6 +7,7 @@ const API_BASE =
 
 let allRequests = [];
 let activeTab = "";
+const FIXED_STATUS = document.body.dataset.fixedStatus || "";
 const OVERDUE_AFTER_MS = 48 * 60 * 60 * 1000;
 const CLOSED_STATUSES = new Set(["completed", "cancelled", "canceled"]);
 
@@ -33,6 +34,7 @@ function populateServices() {
 function updateCounts() {
     const count = s => s ? allRequests.filter(r => r.status === s).length : allRequests.length;
     document.getElementById("allTabCount").textContent = count("");
+    document.getElementById("pendingTabCount").textContent = count("pending");
     document.getElementById("assignedTabCount").textContent = count("assigned");
     document.getElementById("progressTabCount").textContent = count("in_progress");
     document.getElementById("waitingTabCount").textContent = count("waiting_parts");
@@ -40,7 +42,7 @@ function updateCounts() {
 }
 function filteredRequests() {
     const q = document.getElementById("searchInput").value.trim().toLowerCase();
-    const status = document.getElementById("statusFilter").value || activeTab;
+    const status = FIXED_STATUS || document.getElementById("statusFilter").value || activeTab;
     const service = document.getElementById("serviceFilter").value;
     const date = document.getElementById("dateFilter").value;
     const sort = document.getElementById("sortFilter").value;
@@ -121,6 +123,12 @@ async function loadWork() {
 }
 document.addEventListener("DOMContentLoaded", () => {
     if (!requireToken()) return;
+    if (FIXED_STATUS) {
+        activeTab = FIXED_STATUS;
+        document.getElementById("statusFilter").value = FIXED_STATUS;
+        document.querySelector(".filter-card")?.setAttribute("hidden", "");
+        document.querySelector(".work-tabs")?.setAttribute("hidden", "");
+    }
     loadTechnicianInfo(); loadWork();
     ["searchInput", "statusFilter", "serviceFilter", "dateFilter", "sortFilter"].forEach(id => document.getElementById(id).addEventListener(id === "searchInput" ? "input" : "change", applyFilters));
     document.querySelectorAll(".work-tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.status, b)));

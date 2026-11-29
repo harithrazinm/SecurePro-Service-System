@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOPro | Jobs in Progress</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="css/technician.css">
+    <link rel="stylesheet" href="css/requests.css">
+</head>
+
+<body data-fixed-status="in_progress">
+    <div class="technician-layout">
+        <aside class="technician-sidebar">
+            <div class="technician-brand">
+                <div class="technician-brand-mark">S</div>
+                <div><strong>SOPro</strong><span>System Solutions</span></div>
+            </div>
+            <nav class="technician-nav">
+                <a href="dashboard.html" class="technician-nav-item"><span class="nav-icon">▦</span><span>Dashboard</span></a>
+                <a href="requests.html" class="technician-nav-item"><span class="nav-icon">▤</span><span>My Work</span></a>
+                <a href="in-progress.html" class="technician-nav-item active"><span class="nav-icon">◷</span><span>In Progress</span></a>
+            </nav>
+            <div class="technician-sidebar-footer">
+                <div class="technician-profile">
+                    <div class="profile-avatar">T</div>
+                    <div><strong id="sidebarTechnicianName">Technician</strong><span>Technician</span></div>
+                </div>
+                <button id="logoutButton" type="button" class="logout-button"><span>↪</span>Logout</button>
+            </div>
+        </aside>
+
+        <main class="technician-main">
+            <header class="technician-topbar">
+                <div><span class="topbar-label">TECHNICIAN PORTAL</span><h1>Jobs in Progress</h1></div>
+                <div class="topbar-user"><span class="online-dot"></span><span id="topbarTechnicianName">Technician</span></div>
+            </header>
+            <div class="technician-content">
+                <section class="work-header">
+                    <div><span class="eyebrow">ACTIVE WORK</span><h2>In Progress</h2><p>Service jobs you have started and are currently working on.</p></div>
+                    <button id="refreshButton" class="refresh-button" type="button">↻ Refresh</button>
+                </section>
+
+                <!-- Shared request-list script expects these controls; fixed status hides them. -->
+                <section class="filter-card" aria-hidden="true">
+                    <div class="filter-grid">
+                        <div class="filter-field search-field"><label for="searchInput">Search</label><input id="searchInput" type="search"></div>
+                        <div class="filter-field"><label for="statusFilter">Status</label><select id="statusFilter"><option value="in_progress">In Progress</option></select></div>
+                        <div class="filter-field"><label for="serviceFilter">Service</label><select id="serviceFilter"><option value="">All Services</option></select></div>
+                        <div class="filter-field"><label for="dateFilter">Scheduled Date</label><input id="dateFilter" type="date"></div>
+                        <div class="filter-field"><label for="sortFilter">Sort By</label><select id="sortFilter"><option value="scheduled_asc">Scheduled Date: Earliest</option></select></div>
+                    </div>
+                    <div class="filter-actions"><span id="resultCount">0 requests</span><button id="clearFiltersButton" type="button" class="clear-filter-button">Clear Filters</button></div>
+                </section>
+                <section class="work-tabs" aria-label="Work status">
+                    <button class="work-tab active" data-status="">All <span id="allTabCount">0</span></button>
+                    <button class="work-tab" data-status="pending">Pending <span id="pendingTabCount">0</span></button>
+                    <button class="work-tab" data-status="assigned">Assigned <span id="assignedTabCount">0</span></button>
+                    <button class="work-tab active" data-status="in_progress">In Progress <span id="progressTabCount">0</span></button>
+                    <button class="work-tab" data-status="waiting_parts">Waiting Parts <span id="waitingTabCount">0</span></button>
+                    <button class="work-tab" data-status="completed">Completed <span id="completedTabCount">0</span></button>
+                </section>
+
+                <span id="overdueWorkAlert" class="overdue-work-alert" hidden></span>
+                <div id="workError" class="dashboard-error" hidden></div>
+                <div id="workLoading" class="request-loading"><div class="loading-spinner"></div><span>Loading jobs in progress...</span></div>
+                <div id="emptyWork" class="empty-state" hidden>
+                    <div class="empty-icon">◷</div><h3>No jobs in progress</h3>
+                    <p>Jobs you start will appear here while work is underway.</p>
+                </div>
+                <section id="workList" class="request-list work-list" hidden></section>
+            </div>
+        </main>
+    </div>
+    <script src="js/requests.js"></script>
+    <script src="js/session-timeout.js"></script>
+</body>
+
+</html>

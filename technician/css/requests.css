@@ -141,6 +141,15 @@
     padding-bottom: 10px
 }
 
+body[data-fixed-status="in_progress"] .work-header {
+    margin-bottom: 24px;
+}
+
+body[data-fixed-status="in_progress"] .filter-card[hidden],
+body[data-fixed-status="in_progress"] .work-tabs[hidden] {
+    display: none;
+}
+
 /* Match the technician portal's refreshed visual system. */
 .work-header { margin-bottom: 24px; }
 .work-header h2 { color: #10233f; font-size: 25px; letter-spacing: -.6px; }
