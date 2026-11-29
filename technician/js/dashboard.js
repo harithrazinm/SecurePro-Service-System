@@ -37,9 +37,9 @@ function renderSummary(){
     document.getElementById("progressCount").textContent=counts.in_progress;
     document.getElementById("completedCount").textContent=counts.completed;
 }
-function requestTimeValue(r){
-    const date=r.scheduled_date ? new Date(r.scheduled_date).getTime() : Number.MAX_SAFE_INTEGER;
-    return date;
+function latestJobTimeValue(r){
+    const date=new Date(r.created_at||r.assigned_at||"").getTime();
+    return Number.isNaN(date)?0:date;
 }
 function renderRequests(){
     const loading=document.getElementById("requestLoading");
@@ -55,7 +55,7 @@ function renderRequests(){
     const alert=document.getElementById("dashboardOverdueAlert"), alertText=document.getElementById("dashboardOverdueText");
     if(alert&&alertText){alert.hidden=overdueIds.size===0;alertText.textContent=`⚠ ${overdueIds.size} assigned job${overdueIds.size===1?"":"s"} untouched for 48+ hours.`;}
     loading.style.display="none";
-    const active=requests.filter(r=>!["completed","cancelled"].includes(r.status)).sort((a,b)=>requestTimeValue(a)-requestTimeValue(b)).slice(0,5);
+    const active=requests.filter(r=>!["completed","cancelled","canceled"].includes(String(r.status||"").toLowerCase())).sort((a,b)=>latestJobTimeValue(b)-latestJobTimeValue(a)).slice(0,5);
     if(!active.length){list.hidden=true;empty.hidden=false;return;}
     empty.hidden=true;list.hidden=false;
     list.innerHTML=active.map(r=>{
