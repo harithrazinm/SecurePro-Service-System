@@ -20,7 +20,8 @@ async function findMediaReferences(reference, database = pool) {
         UNION ALL
         SELECT tr.request_id, tp.file_name, 'technician_photo' AS media_kind
         FROM technician_photos tp
-        INNER JOIN technician_reports tr ON tr.id = tp.report_id
+        INNER JOIN technician_reports tr
+            ON tr.id COLLATE utf8mb4_unicode_ci = tp.report_id COLLATE utf8mb4_unicode_ci
         WHERE tp.file_path = ?
         UNION ALL
         SELECT request_id, NULL AS file_name, 'service_report' AS media_kind
@@ -43,7 +44,8 @@ async function findMediaReferences(reference, database = pool) {
         UNION ALL
         SELECT i.request_id, ip.payment_proof_name AS file_name, 'invoice_payment' AS media_kind
         FROM invoice_payments ip
-        INNER JOIN invoices i ON i.id = ip.invoice_id
+        INNER JOIN invoices i
+            ON i.id COLLATE utf8mb4_unicode_ci = ip.invoice_id COLLATE utf8mb4_unicode_ci
         WHERE ip.payment_proof_url = ?
         `,
         Array(9).fill(reference)
