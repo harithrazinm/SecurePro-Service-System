@@ -33,7 +33,7 @@ async function findMediaReferences(reference, database = pool) {
         FROM quotation_revision_files versions
         INNER JOIN quotations q
             ON q.id COLLATE utf8mb4_unicode_ci = versions.quotation_id COLLATE utf8mb4_unicode_ci
-        WHERE versions.file_url = ?
+        WHERE versions.file_url COLLATE utf8mb4_0900_ai_ci = ?
         UNION ALL
         SELECT request_id, payment_proof_name AS file_name, 'quotation_payment' AS media_kind
         FROM quotations WHERE payment_proof_url = ?

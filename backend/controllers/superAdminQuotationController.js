@@ -221,7 +221,7 @@ async function getQuotationReview(req, res) {
                 FROM quotation_revision_files versions
                 LEFT JOIN users uploader
                     ON uploader.id COLLATE utf8mb4_unicode_ci = versions.archived_by COLLATE utf8mb4_unicode_ci
-                WHERE versions.quotation_id = ?
+                WHERE versions.quotation_id COLLATE utf8mb4_0900_ai_ci = ?
                 ORDER BY versions.revision_number DESC
             `, [quotation.id]);
             previousVersions = versionRows;
