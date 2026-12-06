@@ -16,6 +16,7 @@ const {
     createPublicQuotationUrl,
     verifyPublicQuotationToken
 } = require("../services/publicQuotationLink");
+const { renderPublicPdfPage } = require("../services/publicPdfPage");
 const { deleteLocalMediaIfUnreferenced } = require("../services/mediaAccess");
 const { sendSuperAdminQuotationPush } = require("../services/firebasePush");
 
@@ -1190,9 +1191,28 @@ async function servePublicQuotation(req, res) {
         }
 
         const fileName = sanitizeDownloadName(rows[0].quotation_file_name || "SecurePro-Quotation.pdf");
+        const publicPath = `${req.baseUrl}${req.path}`;
+        if (req.query.file !== "1" && req.query.download !== "1") {
+            const fileUrl = `${publicPath}?file=1`;
+            const downloadUrl = `${publicPath}?download=1`;
+            res.set({
+                "Content-Type": "text/html; charset=utf-8",
+                "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "SAMEORIGIN",
+                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'",
+                "Cache-Control": "private, no-store"
+            });
+            return res.send(renderPublicPdfPage({
+                title: "Your SecurePro Quotation",
+                fileName,
+                fileUrl,
+                downloadUrl
+            }));
+        }
+
         res.set({
             "Content-Type": "application/pdf",
-            "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+            "Content-Disposition": `${req.query.download === "1" ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(fileName)}`,
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "private, no-store",
             "Accept-Ranges": "bytes"
