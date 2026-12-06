@@ -60,6 +60,7 @@ async function sendQuotationEmail({
     quotationNumber,
     quotationFileUrl,
     quotationFileAccessUrl,
+    quotationCustomerUrl,
     quotationFileName
 }) {
     const mailFrom = getMailFromAddress();
@@ -94,9 +95,9 @@ async function sendQuotationEmail({
     const storedFile = resolveReference(quotationFileUrl);
     const configuredAppUrl = String(process.env.PUBLIC_APP_URL || "").replace(/\/$/, "");
     const fileUrl = storedFile
-        ? (configuredAppUrl && quotationFileAccessUrl
+        ? (quotationCustomerUrl || (configuredAppUrl && quotationFileAccessUrl
             ? `${configuredAppUrl}${quotationFileAccessUrl}`
-            : "")
+            : ""))
         : quotationPdfUrl(quotationFileUrl);
 
     let attachment = [];
@@ -207,6 +208,54 @@ Thank you for choosing SecurePro System Solutions.`,
     return result;
 }
 
+async function sendInvoiceEmail({
+    customerEmail,
+    customerName,
+    invoiceNumber,
+    invoiceUrl,
+    invoiceFileName,
+    invoiceBuffer
+}) {
+    const mailFrom = getMailFromAddress();
+    const missingSettings = [
+        !process.env.SMTP_HOST && "SMTP_HOST",
+        !process.env.SMTP_USER && "SMTP_USER",
+        !process.env.SMTP_PASSWORD && "SMTP_PASSWORD",
+        !mailFrom && "MAIL_FROM or SMTP_FROM"
+    ].filter(Boolean);
+
+    if (missingSettings.length) {
+        throw new Error(`SMTP email settings are incomplete: ${missingSettings.join(", ")}.`);
+    }
+    if (!customerEmail) throw new Error("Customer email is required.");
+    if (!Buffer.isBuffer(invoiceBuffer) || !invoiceBuffer.length) {
+        throw new Error("Invoice PDF file is unavailable.");
+    }
+
+    const safeName = escapeHtml(customerName || "Customer");
+    const safeNumber = escapeHtml(invoiceNumber || "Invoice");
+    const safeUrl = invoiceUrl ? escapeHtml(invoiceUrl) : "";
+    const senderName = process.env.MAIL_FROM_NAME || "SecurePro System Solutions";
+    const result = await transporter.sendMail({
+        from: `"${senderName}" <${mailFrom}>`,
+        replyTo: mailFrom,
+        to: [{ address: customerEmail, name: customerName || "Customer" }],
+        subject: `SecurePro Final Invoice ${invoiceNumber}`,
+        text: `Dear ${customerName || "Customer"},\n\nPlease find attached your final invoice ${invoiceNumber} from SecurePro System Solutions.${invoiceUrl ? `\n\nYou can also view it here:\n${invoiceUrl}` : ""}\n\nThank you for choosing SecurePro System Solutions.`,
+        html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033"><h2 style="color:#1d4ed8">SecurePro System Solutions</h2><p>Dear ${safeName},</p><p>Please find attached your final invoice <strong>${safeNumber}</strong>.</p>${safeUrl ? `<p><a href="${safeUrl}" style="display:inline-block;padding:10px 16px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px">View Invoice PDF</a></p>` : ""}<p>Thank you for choosing SecurePro System Solutions.</p></div>`,
+        attachments: [{
+            filename: invoiceFileName || `${invoiceNumber || "invoice"}.pdf`,
+            content: invoiceBuffer,
+            contentType: "application/pdf"
+        }]
+    });
+
+    if (result.rejected?.some(address => String(address).toLowerCase() === String(customerEmail).toLowerCase()) || result.accepted?.length === 0) {
+        throw new Error("SMTP server did not accept the customer email address.");
+    }
+    return result;
+}
+
 async function sendQuotationReviewEmail({
     recipientEmail,
     recipientName,
@@ -274,5 +323,6 @@ async function sendQuotationReviewEmail({
 
 module.exports = {
     sendQuotationEmail,
+    sendInvoiceEmail,
     sendQuotationReviewEmail
 };

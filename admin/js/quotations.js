@@ -71,8 +71,13 @@ let proofQuotationId =
 let editingQuotation =
     null;
 
-const REQUEST_OVERDUE_AFTER_MS = 48 * 60 * 60 * 1000;
 const quotationOverdueCount = document.querySelector("#quotationOverdueCount");
+const REQUEST_OVERDUE_LIMITS_MS = {
+    pending: 3 * 24 * 60 * 60 * 1000,
+    assigned: 3 * 24 * 60 * 60 * 1000,
+    in_progress: 7 * 24 * 60 * 60 * 1000,
+    awaiting_payment: 7 * 24 * 60 * 60 * 1000
+};
 const ENQUIRY_SERVICE_CATEGORIES = [
     { key: "new_system", label: "New System", description: "New equipment and system installations" },
     { key: "inspection", label: "Inspection", description: "Inspections and site assessments" },
@@ -93,6 +98,16 @@ function getEnquiryCategoryKey(item) {
     if (/maintenance|\bservicing\b/.test(value)) return "maintenance";
     if (/troubleshoot|\brepair\b|\bbreakdown\b/.test(value)) return "troubleshooting";
     return "new_system";
+}
+
+function normalizeRequestStatus(status) {
+    return String(status || "pending").trim().toLowerCase().replace(/[\s-]+/g, "_");
+}
+
+function isClosedRequestStatus(status) {
+    return ["complete", "completed", "cancel", "cancelled", "canceled"].includes(
+        normalizeRequestStatus(status)
+    );
 }
 
 /* =========================================================
@@ -583,9 +598,16 @@ function renderQuotations() {
         "";
 
 
+    const requestStatusById = new Map(
+        serviceRequests.map(request => [String(request.id), normalizeRequestStatus(request.status)])
+    );
+
     const filtered =
         quotations.filter(
             quotation => {
+
+                const requestStatus = requestStatusById.get(String(quotation.request_id));
+                if (requestStatus && isClosedRequestStatus(requestStatus)) return false;
 
                 const text = [
 
@@ -1352,9 +1374,24 @@ function getRequestSubmittedDate(request) {
     );
 }
 
-function getRequestLastActivity(request) {
-    const date = new Date(request?.updated_at || getRequestSubmittedDate(request) || "");
-    return Number.isNaN(date.getTime()) ? null : date;
+function getRequestOverdueInfo(request, now = Date.now()) {
+    const status = normalizeRequestStatus(request?.status);
+    const limitMs = REQUEST_OVERDUE_LIMITS_MS[status];
+    if (!limitMs) return null;
+
+    const timestamp = request?.overdue_since || ({
+        pending: getRequestSubmittedDate(request),
+        assigned: request?.assigned_at,
+        in_progress: request?.technician_started_at,
+        awaiting_payment: request?.updated_at
+    })[status];
+    if (!timestamp) return null;
+
+    const enteredAt = new Date(String(timestamp).replace(" ", "T"));
+    if (Number.isNaN(enteredAt.getTime())) return null;
+
+    const ageMs = Math.max(0, now - enteredAt.getTime());
+    return { ageMs, isOverdue: ageMs >= limitMs };
 }
 
 function getOverdueAgeLabel(milliseconds) {
@@ -1380,15 +1417,9 @@ function renderQuotationJobQueue() {
         .filter(request => {
             if (!request?.id) return false;
 
-            // Completed or cancelled jobs no longer need to appear in the
-            // action queue. Their quotation records remain available below
-            // in the All Quotations table as history.
-            const status = String(request.status || "pending")
-                .trim()
-                .toLowerCase()
-                .replace(/[ -]+/g, "_");
-
-            return !["completed", "cancelled", "canceled"].includes(status);
+            // Completed or cancelled jobs no longer need to appear in either
+            // the action queue or the active quotation list.
+            return !isClosedRequestStatus(request.status);
         })
         .slice()
         .sort((a, b) => {
@@ -1399,13 +1430,12 @@ function renderQuotationJobQueue() {
 
     if (quotationJobCount) quotationJobCount.textContent = String(jobs.length);
     const overdueJobs = jobs.filter(request => {
-        const activity = getRequestLastActivity(request);
-        return activity && Date.now() - activity.getTime() >= REQUEST_OVERDUE_AFTER_MS;
+        return getRequestOverdueInfo(request)?.isOverdue;
     });
     if (quotationOverdueCount) {
         quotationOverdueCount.hidden = overdueJobs.length === 0;
         quotationOverdueCount.textContent = overdueJobs.length
-            ? `⚠ ${overdueJobs.length} need follow-up (48h+)`
+            ? `⚠ ${overdueJobs.length} overdue by status timeline`
             : "";
     }
 
@@ -1465,23 +1495,22 @@ function renderQuotationJobItem(request, quotationCountByRequest) {
         const service = escapeHtml(getRequestServiceName(request));
         const status = escapeHtml(formatStatus(request.status || 'pending'));
         const submitted = escapeHtml(formatDate(getRequestSubmittedDate(request)));
-        const lastActivity = getRequestLastActivity(request);
-        const overdueAge = lastActivity ? Date.now() - lastActivity.getTime() : 0;
-        const isOverdue = overdueAge >= REQUEST_OVERDUE_AFTER_MS;
+        const overdueInfo = getRequestOverdueInfo(request);
+        const isOverdue = Boolean(overdueInfo?.isOverdue);
 
         return `
             <article class="quotation-job-item${isOverdue ? ' quotation-job-item-overdue' : ''}">
                 <div class="quotation-job-main">
                     <div class="quotation-job-heading">
                         <span class="quotation-job-code">${requestCode}</span>
-                        ${isOverdue ? `<span class="quotation-overdue-badge">⚠ Overdue · ${escapeHtml(getOverdueAgeLabel(overdueAge))}</span>` : ''}
+                        ${isOverdue ? `<span class="quotation-overdue-badge">⚠ Overdue · ${escapeHtml(getOverdueAgeLabel(overdueInfo.ageMs))}</span>` : ''}
                         <strong class="quotation-job-customer">${customer}</strong>
                     </div>
                     <div class="quotation-job-meta">
                         <span>${service}</span>
                         <span>Status: ${status}</span>
                         <span>Submitted: ${submitted}</span>
-                        <span>Last activity: ${escapeHtml(formatDate(request.updated_at || getRequestSubmittedDate(request)))}</span>
+                        <span>Status since: ${escapeHtml(formatDate(request.overdue_since || request.updated_at || getRequestSubmittedDate(request)))}</span>
                         <span>${count ? `${count} quotation record(s) in history` : 'No quotation uploaded yet'}</span>
                     </div>
                     ${isOverdue ? `<a class="quotation-overdue-review" href="request.html?id=${encodeURIComponent(request.id)}">Review request →</a>` : ''}
@@ -1518,6 +1547,8 @@ async function loadRequests() {
     Array.isArray(result.data)
         ? result.data
         : [];
+
+        renderQuotations();
         
 
         requestSelect.innerHTML = `
@@ -2292,20 +2323,38 @@ async function sendWhatsApp(
     }
 
 
+    let quotationUrl = "";
+    try {
+        quotationUrl = quotation.customer_quotation_url
+            ? new URL(quotation.customer_quotation_url, location.origin).toString()
+            : "";
+    } catch {
+        quotationUrl = "";
+    }
+    const quotationHost = quotationUrl ? new URL(quotationUrl).hostname : "";
+    const localOnlyLink = !quotationUrl || ["localhost", "127.0.0.1", "::1"].includes(quotationHost);
     const message =
         `Hello ${quotation.customer_name || "Customer"},\n\n` +
-        `Your SecurePro quotation ${quotation.quotation_number} is ready.\n\n` +
-        `View quotation: ${quotation.quotation_file_url}\n\n` +
-        `Thank you for choosing SecurePro System Solutions.`;
+        `Your SecurePro quotation ${quotation.quotation_number} is ready.` +
+        (localOnlyLink
+            ? " Please find the quotation PDF attached."
+            : `\n\nView quotation securely here:\n${quotationUrl}`) +
+        `\n\nThank you for choosing SecurePro System Solutions.`;
 
-
-    window.open(
-        `https://wa.me/${phone}?text=${encodeURIComponent(
-            message
-        )}`,
-        "_blank",
-        "noopener,noreferrer"
+    const whatsappWindow = window.open(
+        `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
+        "_blank"
     );
+    if (!whatsappWindow) {
+        showError("Allow pop-ups for this site so WhatsApp can open. The quotation has not been marked as sent.");
+        return;
+    }
+    whatsappWindow.opener = null;
+
+    if (localOnlyLink) {
+        showError("WhatsApp opened with a prepared message. This local-test link is not accessible to customers, so attach the quotation PDF manually. The quotation remains unsent in the system.");
+        return;
+    }
 
     try {
 

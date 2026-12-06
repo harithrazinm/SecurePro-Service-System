@@ -1,10 +1,21 @@
 const crypto = require("crypto");
+const fs = require("fs");
 const pool = require("../config/db");
 const {
     sendQuotationEmail,
     sendQuotationReviewEmail
 } = require("../config/email");
-const { createSignedMediaUrl } = require("../services/mediaStorage");
+const {
+    createSignedMediaUrl,
+    parseLocalReference,
+    resolveReference,
+    getReferenceMime,
+    sanitizeDownloadName
+} = require("../services/mediaStorage");
+const {
+    createPublicQuotationUrl,
+    verifyPublicQuotationToken
+} = require("../services/publicQuotationLink");
 const { deleteLocalMediaIfUnreferenced } = require("../services/mediaAccess");
 const { sendSuperAdminQuotationPush } = require("../services/firebasePush");
 
@@ -643,13 +654,16 @@ async function getQuotations(
             );
 
 
+        const publicOrigin = String(
+            process.env.PUBLIC_APP_URL || `${req.protocol}://${req.get("host")}`
+        ).replace(/\/+$/, "");
+
         return res.json({
-
             success: true,
-
-            data:
-                rows
-
+            data: rows.map(quotation => ({
+                ...quotation,
+                customer_quotation_url: createPublicQuotationUrl(quotation.id, publicOrigin)
+            }))
         });
 
     } catch (error) {
@@ -1148,6 +1162,53 @@ async function sendQuotation(req, res) {
 
 }
 
+async function servePublicQuotation(req, res) {
+    const tokenData = verifyPublicQuotationToken(req.params.token);
+    if (!tokenData) return res.status(404).send("This quotation link is invalid or has expired.");
+
+    try {
+        const [rows] = await pool.query(
+            "SELECT quotation_file_url, quotation_file_name, approval_status FROM quotations WHERE id = ? LIMIT 1",
+            [tokenData.quotationId]
+        );
+        if (!rows.length || rows[0].approval_status !== "approved") {
+            return res.status(404).send("Quotation not found.");
+        }
+
+        const reference = String(rows[0].quotation_file_url || "");
+        const parsed = parseLocalReference(reference);
+        if (!parsed || !parsed.key.startsWith("quotations/") || getReferenceMime(reference) !== "application/pdf") {
+            return res.status(404).send("Quotation PDF not found.");
+        }
+
+        const resolved = resolveReference(reference);
+        if (!resolved) return res.status(404).send("Quotation PDF not found.");
+        try {
+            await fs.promises.access(resolved.absolutePath, fs.constants.R_OK);
+        } catch {
+            return res.status(404).send("Quotation PDF is missing.");
+        }
+
+        const fileName = sanitizeDownloadName(rows[0].quotation_file_name || "SecurePro-Quotation.pdf");
+        res.set({
+            "Content-Type": "application/pdf",
+            "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+            "Accept-Ranges": "bytes"
+        });
+        return res.sendFile(resolved.absolutePath, { acceptRanges: true, dotfiles: "deny" }, error => {
+            if (error && !res.headersSent) {
+                console.error("Public quotation stream failed:", error.message);
+                res.status(error.statusCode || 500).send("Unable to open this quotation.");
+            }
+        });
+    } catch (error) {
+        console.error("Public quotation access error:", error.message);
+        return res.status(500).send("Unable to open this quotation.");
+    }
+}
+
 /* =========================================================
    SEND QUOTATION BY EMAIL
 ========================================================= */
@@ -1255,6 +1316,11 @@ async function sendQuotationByEmail(
                     req.user,
                     7 * 24 * 60 * 60
                 ),
+
+            quotationCustomerUrl: createPublicQuotationUrl(
+                quotation.id,
+                String(process.env.PUBLIC_APP_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "")
+            ),
 
             quotationFileName:
                 quotation.quotation_file_name
@@ -2074,6 +2140,8 @@ module.exports = {
     updateQuotation,
 
     sendQuotation,
+
+    servePublicQuotation,
 
     sendQuotationByEmail,
 

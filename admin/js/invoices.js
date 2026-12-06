@@ -10,11 +10,11 @@ if (!token || !user || user.role !== "admin") window.location.href = "login.html
 
 const $ = id => document.getElementById(id);
 const invoiceBody = $("invoiceTableBody");
-const proofBody = $("proofTableBody");
 const errorBox = $("invoiceError");
 const successBox = $("invoiceSuccess");
 let invoices = [];
 let proofs = [];
+let enquiryProofs = [];
 let referralUsages = [];
 
 if (user?.name) $("topbarAdminName").textContent = user.name;
@@ -28,6 +28,11 @@ function message(box, text) { box.textContent = text || ""; box.hidden = !text; 
 function esc(v) { return String(v ?? "").replace(/[&<>'"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" }[c])); }
 function date(v) { if (!v) return "—"; const d = new Date(v); return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" }); }
 function status(s) { return `<span class="status-badge ${esc(s)}">${esc(String(s || "").replaceAll("_", " "))}</span>`; }
+function enquiryProofStatus(s) {
+    const value = String(s || "").toLowerCase();
+    const label = value === "proof_uploaded" ? "Proof Uploaded" : value.replaceAll("_", " ") || "Received";
+    return `<span class="status-badge ${esc(value || "proof_uploaded")}">${esc(label)}</span>`;
+}
 
 async function api(path, options = {}) {
     const response = await fetch(`${API_BASE}${path}`, {
@@ -76,12 +81,38 @@ function renderInvoices() {
     $("submittedInvoices").textContent = invoices.filter(i => i.status === "payment_submitted").length;
     $("paidInvoices").textContent = invoices.filter(i => i.status === "paid").length;
 
-    if (!invoices.length) {
-        invoiceBody.innerHTML = `<tr><td colspan="6" class="empty-state">No final invoices yet.</td></tr>`;
+    const enquiryProofsByRequest = new Map();
+    enquiryProofs.filter(q => q.payment_proof_url).forEach(quotation => {
+        const key = String(quotation.request_id);
+        if (!enquiryProofsByRequest.has(key)) enquiryProofsByRequest.set(key, []);
+        enquiryProofsByRequest.get(key).push(quotation);
+    });
+
+    const records = invoices.map(invoice => {
+        const key = String(invoice.request_id);
+        const invoicePayments = proofs.filter(p => String(p.invoice_id) === String(invoice.id));
+        const requestEnquiryProofs = enquiryProofsByRequest.get(key) || [];
+        return {
+            invoice,
+            invoicePayments,
+            enquiryProofs: requestEnquiryProofs,
+            sortDate: Math.max(
+                new Date(invoice.created_at || 0).getTime() || 0,
+                ...invoicePayments.map(p => new Date(p.submitted_at || 0).getTime() || 0),
+                ...requestEnquiryProofs.map(q => new Date(q.payment_proof_uploaded_at || 0).getTime() || 0)
+            )
+        };
+    });
+
+    records.sort((a, b) => b.sortDate - a.sortDate);
+
+    if (!records.length) {
+        invoiceBody.innerHTML = `<tr><td colspan="5" class="empty-state">No final invoices uploaded yet.</td></tr>`;
         return;
     }
 
-    invoiceBody.innerHTML = invoices.map(i => {
+    invoiceBody.innerHTML = records.map(record => {
+        const i = record.invoice;
         const referral = referralUsages.find(r => String(r.request_id) === String(i.request_id));
         const referralHtml = referral
             ? `<div class="invoice-referral ${referral.status === "rewarded" ? "applied" : "pending"}">
@@ -93,35 +124,49 @@ function renderInvoices() {
                </div>`
             : "";
 
+        const enquiryProofHtml = record.enquiryProofs.map(q => `<div class="combined-proof-item enquiry-proof-item">
+                    <strong class="combined-proof-kind">Enquiry payment proof</strong>
+                    <div class="combined-proof-file">
+                        <a class="action-button" href="${esc(q.payment_proof_url)}" target="_blank" rel="noopener">View Proof</a>
+                        <span class="muted file-name">${esc(q.payment_proof_name || "Payment proof")}</span>
+                    </div>
+                    <div class="combined-proof-meta">
+                        ${enquiryProofStatus(q.payment_status)}
+                        <span class="muted">${date(q.payment_proof_uploaded_at)}</span>
+                    </div>
+                </div>`).join("");
+        const invoiceProofHtml = record.invoicePayments.map(p => `<div class="combined-proof-item invoice-proof-item">
+                    <strong class="combined-proof-kind">Final invoice payment proof</strong>
+                    <div class="combined-proof-file">
+                        <a class="action-button" href="${esc(p.payment_proof_url)}" target="_blank" rel="noopener">View Proof</a>
+                        <span class="muted file-name">${esc(p.payment_proof_name || "Payment proof")}</span>
+                    </div>
+                    <div class="combined-proof-meta">
+                        ${status(p.status)}
+                        <span class="muted">${date(p.submitted_at)}</span>
+                    </div>
+                    ${p.status === "pending"
+                        ? `<div class="action-group combined-proof-actions">
+                                <button class="action-button success" data-approve="${esc(p.id)}">Confirm</button>
+                                <button class="action-button danger" data-reject="${esc(p.id)}">Reject</button>
+                           </div>`
+                        : ""}
+                </div>`).join("")
+        const proofHtml = [enquiryProofHtml, invoiceProofHtml].filter(Boolean).join("") ||
+            `<span class="muted">No payment proof submitted</span>`;
+
         return `<tr>
         <td><strong>${esc(i.invoice_number)}</strong><div class="muted file-name">${esc(i.invoice_file_name)}</div>${referralHtml}</td>
-        <td><strong>${esc(i.customer_name)}</strong><div class="muted">${esc(i.customer_email || i.customer_phone || "No contact")}</div></td>
-        <td>${esc(i.request_code)}</td>
-        <td>${status(i.status)}</td>
-        <td>${date(i.created_at)}</td>
+        <td><strong>${esc(i.customer_name)}</strong><div class="muted">${esc(i.request_code)}</div><div class="muted">${esc(i.customer_email || i.customer_phone || "—")}</div></td>
+        <td>${status(i.status)}<div class="muted combined-invoice-date">Uploaded ${date(i.created_at)}</div></td>
+        <td><div class="combined-proof-list">${proofHtml}</div></td>
         <td><div class="action-group">
-            <a class="action-button" href="${esc(i.invoice_file_url)}" target="_blank" rel="noopener">View PDF</a>
+            ${i.invoice_file_url ? `<a class="action-button" href="${esc(i.invoice_file_url)}" target="_blank" rel="noopener">View PDF</a>` : ""}
             ${i.customer_phone && i.invoice_file_url ? `<button class="action-button" data-wa="${esc(i.id)}">WhatsApp</button>` : ""}
             ${i.customer_email ? `<button class="action-button" data-email="${esc(i.id)}">Email</button>` : ""}
         </div></td>
     </tr>`;
     }).join("");
-}
-
-function renderProofs() {
-    if (!proofs.length) {
-        proofBody.innerHTML = `<tr><td colspan="6" class="empty-state">No balance payment proofs yet.</td></tr>`;
-        return;
-    }
-
-    proofBody.innerHTML = proofs.map(p => `<tr>
-        <td><strong>${esc(p.customer_name)}</strong><div class="muted">${esc(p.request_code)}</div></td>
-        <td>${esc(p.invoice_number)}</td>
-        <td><a class="action-button" href="${esc(p.payment_proof_url)}" target="_blank" rel="noopener">View Proof</a><div class="muted file-name">${esc(p.payment_proof_name)}</div></td>
-        <td>${date(p.submitted_at)}</td>
-        <td>${status(p.status)}</td>
-        <td>${p.status === "pending" ? `<div class="action-group"><button class="action-button success" data-approve="${esc(p.id)}">Confirm</button><button class="action-button danger" data-reject="${esc(p.id)}">Reject</button></div>` : `<span class="muted">No action</span>`}</td>
-    </tr>`).join("");
 }
 
 async function loadInvoiceOptions() {
@@ -138,16 +183,17 @@ async function loadInvoiceOptions() {
 async function load() {
     try {
         message(errorBox, "");
-        const [invoiceResult, proofResult, referralResult] = await Promise.all([
+        const [invoiceResult, proofResult, referralResult, quotationResult] = await Promise.all([
             api("/invoices"),
             api("/invoices/payments"),
-            api("/referrals/usages")
+            api("/referrals/usages"),
+            api("/quotations")
         ]);
         invoices = invoiceResult?.data || [];
         proofs = proofResult?.data || [];
         referralUsages = referralResult?.data || [];
+        enquiryProofs = quotationResult?.data || [];
         renderInvoices();
-        renderProofs();
         await loadRequests();
         await loadInvoiceOptions();
     } catch (e) {
@@ -214,6 +260,21 @@ invoiceBody.addEventListener("click", async e => {
     const wa = e.target.closest("[data-wa]");
     const email = e.target.closest("[data-email]");
     const applyReferral = e.target.closest("[data-apply-referral]");
+    const approve = e.target.closest("[data-approve]");
+    const reject = e.target.closest("[data-reject]");
+
+    if (approve) {
+        if (!confirm("Confirm that this customer payment has been received and verified? The service request will be marked as completed.")) return;
+        await verifyPayment(approve.dataset.approve, "approve", "");
+        return;
+    }
+    if (reject) {
+        const remarks = prompt("Reason for rejecting this payment proof:");
+        if (remarks === null) return;
+        if (!remarks.trim()) return alert("A rejection reason is required.");
+        await verifyPayment(reject.dataset.reject, "reject", remarks);
+        return;
+    }
 
     if (applyReferral) {
         if (!confirm("Mark this referral reward as applied?\n\nMake sure the reward has been considered when preparing the final invoice.")) return;
@@ -238,13 +299,54 @@ invoiceBody.addEventListener("click", async e => {
         return;
     }
     if (wa) {
+        message(errorBox, "");
+        message(successBox, "");
         const i = invoices.find(x => x.id === wa.dataset.wa);
         if (!i) return;
         let phone = String(i.customer_phone || "").replace(/\D/g, "");
         if (phone.startsWith("0")) phone = "60" + phone.slice(1);
         if (!phone.startsWith("60")) phone = `60${phone}`;
-        const msg = `Hello ${i.customer_name || "Customer"},\n\nYour SecurePro final invoice ${i.invoice_number} is ready.\n\nPlease view the invoice PDF here:\n${i.invoice_file_url}\n\nThank you for choosing SecurePro System Solutions.`;
-        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+        if (!phone || phone.length < 9) {
+            message(errorBox, "This customer does not have a valid WhatsApp phone number.");
+            return;
+        }
+        let customerInvoiceUrl = "";
+        try {
+            customerInvoiceUrl = i.customer_invoice_url
+                ? new URL(i.customer_invoice_url, location.origin).toString()
+                : "";
+        } catch {
+            customerInvoiceUrl = "";
+        }
+        const customerLinkHost = customerInvoiceUrl ? new URL(customerInvoiceUrl).hostname : "";
+        const localOnlyLink = !customerInvoiceUrl || ["localhost", "127.0.0.1", "::1"].includes(customerLinkHost);
+        if (!customerInvoiceUrl && !localOnlyLink) {
+            message(errorBox, "A secure customer invoice link is unavailable. Refresh the page and try again.");
+            return;
+        }
+        const msg = `Hello ${i.customer_name || "Customer"},\n\nYour SecurePro final invoice ${i.invoice_number} is ready.${localOnlyLink ? " Please find the invoice PDF attached." : `\n\nView your invoice securely here:\n${customerInvoiceUrl}`}\n\nThank you for choosing SecurePro System Solutions.`;
+        const whatsappWindow = window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+        if (!whatsappWindow) {
+            message(errorBox, "Allow pop-ups for this site so WhatsApp can open. The invoice is still Draft.");
+            return;
+        }
+        whatsappWindow.opener = null;
+
+        if (localOnlyLink) {
+            message(errorBox, "WhatsApp opened with a prepared message. Because this is a local test, attach the invoice PDF manually; the customer cannot open a localhost link. The invoice remains Draft.");
+            return;
+        }
+
+        wa.disabled = true;
+        try {
+            const result = await api(`/invoices/${encodeURIComponent(i.id)}/mark-sent`, { method: "PATCH" });
+            message(successBox, `${result.message} WhatsApp opened; complete the send in WhatsApp.`);
+            await load();
+        } catch (err) {
+            message(errorBox, err.message);
+            wa.disabled = false;
+        }
+        return;
     }
     if (email) {
         email.disabled = true;
@@ -257,21 +359,6 @@ invoiceBody.addEventListener("click", async e => {
         } finally {
             email.disabled = false;
         }
-    }
-});
-
-proofBody.addEventListener("click", async e => {
-    const approve = e.target.closest("[data-approve]");
-    const reject = e.target.closest("[data-reject]");
-    if (approve) {
-        if (!confirm("Confirm that this customer payment has been received and verified? The service request will be marked as completed.")) return;
-        await verifyPayment(approve.dataset.approve, "approve", "");
-    }
-    if (reject) {
-        const remarks = prompt("Reason for rejecting this payment proof:");
-        if (remarks === null) return;
-        if (!remarks.trim()) return alert("A rejection reason is required.");
-        await verifyPayment(reject.dataset.reject, "reject", remarks);
     }
 });
 

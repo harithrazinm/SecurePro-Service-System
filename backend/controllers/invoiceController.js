@@ -1,10 +1,17 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const pool = require("../config/db");
+const { sendInvoiceEmail } = require("../config/email");
 const {
     resolveReference,
-    createSignedMediaUrl
+    parseLocalReference,
+    getReferenceMime,
+    sanitizeDownloadName
 } = require("../services/mediaStorage");
+const {
+    createPublicInvoiceUrl,
+    verifyPublicInvoiceToken
+} = require("../services/publicInvoiceLink");
 
 function invoiceNumber() {
     const d = new Date();
@@ -102,7 +109,17 @@ async function getInvoices(req, res) {
             LEFT JOIN users u ON u.id = i.created_by
             ORDER BY i.created_at DESC
         `);
-        res.json({ success: true, data: rows });
+        const publicOrigin = String(
+            process.env.PUBLIC_APP_URL || `${req.protocol}://${req.get("host")}`
+        ).replace(/\/+$/, "");
+
+        res.json({
+            success: true,
+            data: rows.map(invoice => ({
+                ...invoice,
+                customer_invoice_url: createPublicInvoiceUrl(invoice.id, publicOrigin)
+            }))
+        });
     } catch (error) {
         console.error("Get invoices error:", error);
         res.status(500).json({ success: false, message: "Unable to load invoices." });
@@ -192,7 +209,7 @@ async function createInvoice(req, res) {
                 status,
                 created_by
             )
-            VALUES (?, ?, ?, ?, ?, 'sent', ?)
+            VALUES (?, ?, ?, ?, ?, 'draft', ?)
         `, [
             id,
             number,
@@ -212,7 +229,7 @@ async function createInvoice(req, res) {
                 request_id: requestId,
                 invoice_file_url: req.file.path,
                 invoice_file_name: req.file.originalname,
-                status: "sent"
+                status: "draft"
             }
         });
 
@@ -248,53 +265,113 @@ async function sendInvoiceByEmail(req, res) {
         const invoice = rows[0];
         if (!invoice.customer_email) return res.status(400).json({ success: false, message: "Customer does not have an email address." });
         if (!invoice.invoice_file_url) return res.status(400).json({ success: false, message: "Invoice PDF has not been uploaded." });
-        if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) {
-            return res.status(500).json({ success: false, message: "Brevo email settings are not configured." });
-        }
-
         const storedFile = resolveReference(invoice.invoice_file_url);
-        const configuredAppUrl = String(process.env.PUBLIC_APP_URL || "").replace(/\/$/, "");
-        const fileUrl = storedFile
-            ? (configuredAppUrl
-                ? `${configuredAppUrl}${createSignedMediaUrl(invoice.invoice_file_url, req.user, 7 * 24 * 60 * 60)}`
-                : "")
-            : pdfUrl(invoice.invoice_file_url);
-        const safeName = escapeHtml(invoice.customer_name || "Customer");
-        const safeNumber = escapeHtml(invoice.invoice_number);
+        if (!storedFile) throw new Error("Invoice PDF file is unavailable.");
+        const invoiceBuffer = await fs.promises.readFile(storedFile.absolutePath);
+        const configuredAppUrl = String(process.env.PUBLIC_APP_URL || "").replace(/\/+$/, "");
+        const fileUrl = configuredAppUrl
+            ? createPublicInvoiceUrl(invoice.id, configuredAppUrl)
+            : "";
 
-        const attachment = storedFile
-            ? [{
-                content: (await fs.promises.readFile(storedFile.absolutePath)).toString("base64"),
-                name: invoice.invoice_file_name || `${invoice.invoice_number}.pdf`
-            }]
-            : [{ url: fileUrl, name: invoice.invoice_file_name || `${invoice.invoice_number}.pdf` }];
-
-        const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-            method: "POST",
-            headers: {
-                "api-key": process.env.BREVO_API_KEY,
-                accept: "application/json",
-                "content-type": "application/json"
-            },
-            body: JSON.stringify({
-                sender: { name: process.env.BREVO_SENDER_NAME || "SecurePro System Solutions", email: process.env.BREVO_SENDER_EMAIL },
-                replyTo: { email: process.env.BREVO_SENDER_EMAIL },
-                to: [{ email: invoice.customer_email, name: invoice.customer_name || "Customer" }],
-                subject: `SecurePro Final Invoice ${invoice.invoice_number}`,
-                textContent: `Dear ${invoice.customer_name || "Customer"},\n\nPlease find attached your final invoice ${invoice.invoice_number} from SecurePro System Solutions.${fileUrl ? `\n\nInvoice: ${fileUrl}` : ""}\n\nThank you for choosing SecurePro System Solutions.`,
-                htmlContent: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033"><h2>SecurePro System Solutions</h2><p>Dear ${safeName},</p><p>Please find attached your final invoice <strong>${safeNumber}</strong>.</p>${fileUrl ? `<p><a href="${fileUrl}">View Invoice PDF</a></p>` : ""}<p>Thank you for choosing SecurePro System Solutions.</p></div>`,
-                attachment
-            })
+        await sendInvoiceEmail({
+            customerEmail: invoice.customer_email,
+            customerName: invoice.customer_name,
+            invoiceNumber: invoice.invoice_number,
+            invoiceUrl: fileUrl,
+            invoiceFileName: invoice.invoice_file_name,
+            invoiceBuffer
         });
-
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.message || result.code || "Brevo could not send the invoice email.");
 
         await pool.query(`UPDATE invoices SET status = 'sent', updated_at = NOW() WHERE id = ?`, [invoice.id]);
         res.json({ success: true, message: "Invoice sent by email successfully." });
     } catch (error) {
         console.error("Send invoice email error:", error);
         res.status(500).json({ success: false, message: error.message || "Unable to send invoice email." });
+    }
+}
+
+async function servePublicInvoice(req, res) {
+    const tokenData = verifyPublicInvoiceToken(req.params.token);
+    if (!tokenData) {
+        return res.status(404).send("This invoice link is invalid or has expired.");
+    }
+
+    try {
+        const [rows] = await pool.query(
+            "SELECT invoice_file_url, invoice_file_name, status FROM invoices WHERE id = ? LIMIT 1",
+            [tokenData.invoiceId]
+        );
+        if (!rows.length) return res.status(404).send("Invoice not found.");
+        if (rows[0].status === "cancelled") return res.status(404).send("Invoice not found.");
+
+        const reference = String(rows[0].invoice_file_url || "");
+        const parsed = parseLocalReference(reference);
+        if (!parsed || !parsed.key.startsWith("invoices/") || getReferenceMime(reference) !== "application/pdf") {
+            return res.status(404).send("Invoice file not found.");
+        }
+
+        const resolved = resolveReference(reference);
+        if (!resolved) return res.status(404).send("Invoice file not found.");
+
+        try {
+            await fs.promises.access(resolved.absolutePath, fs.constants.R_OK);
+        } catch {
+            return res.status(404).send("Invoice file is missing.");
+        }
+
+        const fileName = sanitizeDownloadName(rows[0].invoice_file_name || "SecurePro-Invoice.pdf");
+        res.set({
+            "Content-Type": "application/pdf",
+            "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+            "Accept-Ranges": "bytes"
+        });
+
+        return res.sendFile(resolved.absolutePath, { acceptRanges: true, dotfiles: "deny" }, error => {
+            if (error && !res.headersSent) {
+                console.error("Public invoice stream failed:", error.message);
+                res.status(error.statusCode || 500).send("Unable to open this invoice.");
+            }
+        });
+    } catch (error) {
+        console.error("Public invoice access error:", error.message);
+        return res.status(500).send("Unable to open this invoice.");
+    }
+}
+
+async function markInvoiceSent(req, res) {
+    try {
+        const [rows] = await pool.query(
+            "SELECT id, status FROM invoices WHERE id = ? LIMIT 1",
+            [req.params.id]
+        );
+
+        if (!rows.length) {
+            return res.status(404).json({ success: false, message: "Invoice not found." });
+        }
+
+        if (rows[0].status === "paid") {
+            return res.status(400).json({ success: false, message: "This invoice is already paid." });
+        }
+
+        if (rows[0].status === "payment_submitted") {
+            return res.status(409).json({ success: false, message: "A payment proof is already submitted for this invoice." });
+        }
+
+        if (!["draft", "sent"].includes(rows[0].status)) {
+            return res.status(409).json({ success: false, message: "This invoice cannot be marked as sent from its current status." });
+        }
+
+        await pool.query(
+            "UPDATE invoices SET status = 'sent', updated_at = NOW() WHERE id = ? AND status IN ('draft', 'sent')",
+            [req.params.id]
+        );
+
+        return res.json({ success: true, message: "Invoice status updated to Sent." });
+    } catch (error) {
+        console.error("Mark invoice sent error:", error);
+        return res.status(500).json({ success: false, message: "Unable to update the invoice status." });
     }
 }
 
@@ -908,7 +985,9 @@ module.exports = {
     getInvoices,
     getInvoiceForRequest,
     createInvoice,
+    servePublicInvoice,
     sendInvoiceByEmail,
+    markInvoiceSent,
     uploadPaymentProof,
     getPaymentProofs,
     verifyPayment,

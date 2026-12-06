@@ -22,6 +22,7 @@ const {
     updateQuotation,
     deleteQuotation,
     sendQuotation,
+    servePublicQuotation,
     sendQuotationByEmail,
     uploadPaymentProof,
     recordFollowUp,
@@ -31,6 +32,9 @@ const {
 
 const router =
     express.Router();
+
+// Short-lived customer links are public; keep this route before admin authentication.
+router.get("/p/:token", servePublicQuotation);
 
 
 /* Private local storage; payment proofs use their own subdirectory. */

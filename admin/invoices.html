@@ -7,7 +7,7 @@
    <link rel="stylesheet" href="css/admin.css">
     <link rel="stylesheet" href="css/admin-theme.css">
     <link rel="stylesheet" href="css/request.css">
-    <link rel="stylesheet" href="css/invoices-management.css">
+    <link rel="stylesheet" href="css/invoices-management.css?v=20261206-6">
     <link rel="stylesheet" href="css/admin-navigation.css?v=20261123-1">
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 </head>
@@ -34,13 +34,13 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
             Job Pending
         </a>
-        <a href="requests.html">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1Z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h6"/></svg>
-            Service Requests
-        </a>
         <a href="invoices.html" class="active" aria-current="page">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5M16 18h.01"/></svg>
             Invoices &amp; Payments
+        </a>
+        <a href="requests.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1Z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h6"/></svg>
+            Work Orders
         </a>
         <a href="cancellation-reviews.html">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>
@@ -104,6 +104,7 @@
         <div class="workflow-step"><span>05</span><div><strong>Complete</strong><small>Close service request</small></div></div>
     </section>
 
+    <section class="invoice-upload-grid" aria-label="Invoice and payment proof uploads">
     <section class="invoice-create-card invoice-section-card">
         <div class="section-title-row">
             <div>
@@ -134,34 +135,6 @@
                 Upload Final Invoice
             </button>
         </form>
-    </section>
-
-    <section class="invoice-table-card">
-        <div class="section-heading">
-            <div>
-                <span class="eyebrow">INVOICE RECORDS</span>
-                <h2>Final invoices</h2>
-                <p>Track uploaded invoices and their current payment status.</p>
-            </div>
-        </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Invoice</th>
-                        <th>Customer</th>
-                        <th>Request</th>
-                        <th>Status</th>
-                        <th>Uploaded</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="invoiceTableBody">
-                    <tr><td colspan="6" class="empty-state">Loading...</td></tr>
-                </tbody>
-            </table>
-        </div>
     </section>
 
     <section class="invoice-create-card payment-section invoice-section-card">
@@ -195,13 +168,14 @@
             </button>
         </form>
     </section>
+    </section>
 
     <section class="invoice-table-card">
         <div class="section-heading">
             <div>
-                <span class="eyebrow">PAYMENT VERIFICATION</span>
-                <h2>Customer payment receipts</h2>
-                <p>Review submitted receipts and verify or reject them.</p>
+                <span class="eyebrow">INVOICE & PAYMENT RECORDS</span>
+                <h2>Invoices and payment proofs</h2>
+                <p>Review each invoice alongside its customer payment proof and verification status.</p>
             </div>
         </div>
 
@@ -209,16 +183,15 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Customer</th>
                         <th>Invoice</th>
-                        <th>Proof</th>
-                        <th>Submitted</th>
-                        <th>Status</th>
+                        <th>Customer / Request</th>
+                        <th>Invoice Status</th>
+                        <th>Payment Proof</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
-                <tbody id="proofTableBody">
-                    <tr><td colspan="6" class="empty-state">Loading...</td></tr>
+                <tbody id="invoiceTableBody">
+                    <tr><td colspan="5" class="empty-state">Loading...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -227,7 +200,7 @@
 </main>
 </div>
 
-<script src="js/invoices.js?v=20260927-2"></script>
+<script src="js/invoices.js?v=20261206-7"></script>
 <script src="js/session-timeout.js?v=20260927-2"></script>
 </body>
 </html>

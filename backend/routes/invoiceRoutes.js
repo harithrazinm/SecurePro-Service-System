@@ -13,7 +13,9 @@ const {
     getInvoices,
     getInvoiceForRequest,
     createInvoice,
+    servePublicInvoice,
     sendInvoiceByEmail,
+    markInvoiceSent,
     uploadPaymentProof,
     getPaymentProofs,
     verifyPayment
@@ -77,6 +79,9 @@ const upload = multer({
     }
 });
 
+// Customer invoice links use short, expiring bearer tokens; all admin endpoints remain protected below.
+router.get("/p/:token", servePublicInvoice);
+
 router.use(authMiddleware, authMiddleware.requireAdmin);
 
 router.get("/", getInvoices);
@@ -84,6 +89,7 @@ router.get("/payments", getPaymentProofs);
 router.get("/request/:requestId", getInvoiceForRequest);
 router.post("/request/:requestId", upload.single("invoice_file"), prepareUploadedFiles, cleanupOnControllerFailure(createInvoice));
 router.post("/:id/email", sendInvoiceByEmail);
+router.patch("/:id/mark-sent", markInvoiceSent);
 router.post("/:id/payment-proof", upload.single("payment_proof"), prepareUploadedFiles, cleanupOnControllerFailure(uploadPaymentProof));
 router.post("/payments/:paymentId/verify", verifyPayment);
 router.patch(
