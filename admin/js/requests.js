@@ -522,6 +522,14 @@ function applyRequestFilters() {
         return true;
     });
 
+    // Work Orders should always show the newest-created requests first,
+    // regardless of the selected status filter.
+    filtered.sort((a, b) => {
+        const dateA = String(a.created_at || "");
+        const dateB = String(b.created_at || "");
+        return dateB.localeCompare(dateA);
+    });
+
     if (filterSummary) {
         filterSummary.textContent = `Showing ${filtered.length} of ${allRequests.length} requests`;
     }
