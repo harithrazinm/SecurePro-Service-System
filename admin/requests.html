@@ -10,7 +10,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>SOPro | Service Orders</title>
+    <title>SOPro | Work Orders</title>
 
     <link
         rel="stylesheet"
@@ -19,7 +19,7 @@
 
     <link
         rel="stylesheet"
-        href="css/requests.css"
+        href="css/requests.css?v=20261206-3"
     >
 
     <link rel="stylesheet" href="css/admin-theme.css">
@@ -60,10 +60,6 @@
             Job Pending
         </a>
 
-        <a href="requests.html" class="active" aria-current="page">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1Z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h6"/></svg>
-            Service Requests
-        </a>
         <a href="invoices.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="5" y="3" width="14" height="18" rx="2"/>
@@ -72,6 +68,10 @@
         </svg>
         Invoices & Payments
     </a>
+        <a href="requests.html" class="active" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1Z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h6"/></svg>
+            Work Orders
+        </a>
         <a href="cancellation-reviews.html">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>
             Cancellation Review
@@ -102,7 +102,7 @@
     <span id="sidebarAdminName" class="admin-name">Admin</span>
 
     <header class="request-header">
-        <h1 class="page-title">Service Orders</h1>
+        <h1 class="page-title">Work Orders</h1>
     </header>
 
         <!-- CONTENT -->
@@ -188,47 +188,37 @@
                         </span>
                     </label>
 
-                    <div class="request-filter-grid">
-                        <label class="request-filter-field" for="statusFilter">
-                            <span class="filter-label">Status</span>
-                            <select id="statusFilter">
-                                <option value="">All statuses</option>
-                                <option value="pending">Pending</option>
-                                <option value="assigned">Assigned</option>
-                                <option value="in_progress">In Progress</option>
-                                <option value="waiting_parts">Waiting Parts</option>
-                                <option value="awaiting_payment">Awaiting Payment</option>
-                                <option value="completed">Completed</option>
-                                <option value="cancelled">Cancelled</option>
-                            </select>
-                        </label>
-                        <label class="request-filter-field" for="serviceFilter">
-                            <span class="filter-label">Service</span>
-                            <select id="serviceFilter">
-                                <option value="">All services</option>
-                            </select>
-                        </label>
-                        <label class="request-filter-field" for="dateFromFilter">
-                            <span class="filter-label">Created from</span>
-                            <input id="dateFromFilter" type="date">
-                        </label>
-                        <label class="request-filter-field" for="dateToFilter">
-                            <span class="filter-label">Created to</span>
-                            <input id="dateToFilter" type="date">
-                        </label>
-                    </div>
-
-                    <div class="request-filter-footer">
-                        <label class="overdue-only-toggle" for="overdueOnlyFilter">
-                            <input id="overdueOnlyFilter" type="checkbox">
-                            <span class="toggle-indicator" aria-hidden="true"></span>
-                            <span>Overdue only <small>Untouched for 48+ hours</small></span>
-                        </label>
-                        <div class="filter-footer-actions">
-                            <span id="filterSummary" class="filter-summary" aria-live="polite">Showing all requests</span>
-                            <button id="clearFiltersButton" class="clear-filters-button" type="button">Clear filters</button>
+                    <div class="request-status-filter">
+                        <span class="filter-label">Filter by status</span>
+                        <div id="statusFilters" class="status-filter-list" role="group" aria-label="Filter requests by status">
+                            <button class="status-filter active" type="button" data-status="" aria-pressed="true">
+                                <span class="status-filter-dot" aria-hidden="true"></span>All requests <span class="status-filter-count">0</span>
+                            </button>
+                            <button class="status-filter status-filter-pending" type="button" data-status="pending" aria-pressed="false">
+                                <span class="status-filter-dot" aria-hidden="true"></span>Pending <span class="status-filter-count">0</span>
+                            </button>
+                            <button class="status-filter status-filter-assigned" type="button" data-status="assigned" aria-pressed="false">
+                                <span class="status-filter-dot" aria-hidden="true"></span>Assigned <span class="status-filter-count">0</span>
+                            </button>
+                            <button class="status-filter status-filter-in_progress" type="button" data-status="in_progress" aria-pressed="false">
+                                <span class="status-filter-dot" aria-hidden="true"></span>In Progress <span class="status-filter-count">0</span>
+                            </button>
+                            <button class="status-filter status-filter-waiting_parts" type="button" data-status="waiting_parts" aria-pressed="false">
+                                <span class="status-filter-dot" aria-hidden="true"></span>Waiting Parts <span class="status-filter-count">0</span>
+                            </button>
+                            <button class="status-filter status-filter-awaiting_payment" type="button" data-status="awaiting_payment" aria-pressed="false">
+                                <span class="status-filter-dot" aria-hidden="true"></span>Awaiting Payment <span class="status-filter-count">0</span>
+                            </button>
+                            <button class="status-filter status-filter-completed" type="button" data-status="completed" aria-pressed="false">
+                                <span class="status-filter-dot" aria-hidden="true"></span>Completed <span class="status-filter-count">0</span>
+                            </button>
+                            <button class="status-filter status-filter-cancelled" type="button" data-status="cancelled" aria-pressed="false">
+                                <span class="status-filter-dot" aria-hidden="true"></span>Cancelled <span class="status-filter-count">0</span>
+                            </button>
                         </div>
                     </div>
+
+                    <span id="filterSummary" class="filter-summary" aria-live="polite">Showing all requests</span>
                 </div>
 
 
@@ -312,7 +302,7 @@
 </div>
 
 
-<script src="js/requests.js"></script>
+<script src="js/requests.js?v=20261206-1"></script>
 <script src="js/session-timeout.js"></script>
 </body>
 

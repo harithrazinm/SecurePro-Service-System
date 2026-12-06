@@ -464,19 +464,35 @@ async function loadOverdueSummary() {
     try {
         const result = await apiRequest("/admin/requests");
         if (!result) return;
+        const overdueLimitsMs = {
+            pending: 3 * 24 * 60 * 60 * 1000,
+            assigned: 3 * 24 * 60 * 60 * 1000,
+            in_progress: 7 * 24 * 60 * 60 * 1000,
+            awaiting_payment: 7 * 24 * 60 * 60 * 1000
+        };
         const now = Date.now();
         const overdueIds = new Set((Array.isArray(result.data) ? result.data : [])
             .filter(request => {
                 if (["completed", "cancelled", "canceled"].includes(String(request.status || "").toLowerCase())) return false;
-                const activity = new Date(request.updated_at || request.created_at || "");
-                return !Number.isNaN(activity.getTime()) && now - activity.getTime() >= 48 * 60 * 60 * 1000;
+                const status = String(request.status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+                const limitMs = overdueLimitsMs[status];
+                if (!limitMs) return false;
+                const timestamp = request.overdue_since || ({
+                    pending: request.created_at,
+                    assigned: request.assigned_at,
+                    in_progress: request.technician_started_at,
+                    awaiting_payment: request.updated_at
+                })[status];
+                if (!timestamp) return false;
+                const stageSince = new Date(String(timestamp).replace(" ", "T"));
+                return !Number.isNaN(stageSince.getTime()) && now - stageSince.getTime() >= limitMs;
             })
             .map(request => String(request.id)));
         const banner = $("#overdueDashboardAlert");
         const label = $("#overdueDashboardText");
         if (!banner || !label) return;
         banner.hidden = overdueIds.size === 0;
-        label.textContent = `⚠ ${overdueIds.size} open request${overdueIds.size === 1 ? "" : "s"} untouched for 48+ hours.`;
+        label.textContent = `⚠ ${overdueIds.size} open request${overdueIds.size === 1 ? "" : "s"} overdue by the current status deadline.`;
     } catch (error) {
         console.error("Overdue request summary error:", error);
     }

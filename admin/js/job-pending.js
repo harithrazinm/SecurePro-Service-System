@@ -15,8 +15,13 @@ const totalLabel = document.querySelector("#requestTotalLabel");
 const errorBox = document.querySelector("#dashboardError");
 const searchInput = document.querySelector("#searchInput");
 const overdueJobCount = document.querySelector("#overdueJobCount");
-const OVERDUE_AFTER_MS = 48 * 60 * 60 * 1000;
 const CLOSED_STATUSES = new Set(["completed", "cancelled", "canceled"]);
+const OVERDUE_LIMITS_MS = {
+    pending: 3 * 24 * 60 * 60 * 1000,
+    assigned: 3 * 24 * 60 * 60 * 1000,
+    in_progress: 7 * 24 * 60 * 60 * 1000,
+    awaiting_payment: 7 * 24 * 60 * 60 * 1000
+};
 
 ["#sidebarAdminName", "#topbarAdminName"].forEach(selector => {
     const element = document.querySelector(selector);
@@ -33,9 +38,24 @@ function formatDate(value) {
     return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" });
 }
 
-function getLastActivity(job) {
-    const date = new Date(job.updated_at || job.created_at || "");
-    return Number.isNaN(date.getTime()) ? null : date;
+function getOverdueInfo(job, now = Date.now()) {
+    const status = String(job?.status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+    const limitMs = OVERDUE_LIMITS_MS[status];
+    if (!limitMs) return null;
+
+    const timestamp = job?.overdue_since || ({
+        pending: job?.created_at,
+        assigned: job?.assigned_at,
+        in_progress: job?.technician_started_at,
+        awaiting_payment: job?.updated_at
+    })[status];
+    if (!timestamp) return null;
+
+    const enteredAt = new Date(String(timestamp).replace(" ", "T"));
+    if (Number.isNaN(enteredAt.getTime())) return null;
+
+    const ageMs = Math.max(0, now - enteredAt.getTime());
+    return { ageMs, isOverdue: ageMs >= limitMs };
 }
 
 function overdueAge(milliseconds) {
@@ -129,16 +149,14 @@ function renderJobs(jobs) {
                     .includes(term)
         );
 
-    const now = Date.now();
-    const overdueIds = new Set(jobs.filter(job => {
-        const lastActivity = getLastActivity(job);
-        return !CLOSED_STATUSES.has(String(job.status || "").toLowerCase()) &&
-            lastActivity && now - lastActivity.getTime() >= OVERDUE_AFTER_MS;
-    }).map(job => String(job.id)));
+    const overdueIds = new Set(jobs.filter(job =>
+        !CLOSED_STATUSES.has(String(job.status || "").toLowerCase()) &&
+        getOverdueInfo(job)?.isOverdue
+    ).map(job => String(job.id)));
     if (overdueJobCount) {
         overdueJobCount.hidden = overdueIds.size === 0;
         overdueJobCount.textContent = overdueIds.size
-            ? `⚠ ${overdueIds.size} overdue — untouched for 48h+`
+            ? `⚠ ${overdueIds.size} overdue by status timeline`
             : "";
     }
 
@@ -186,10 +204,9 @@ function renderJobs(jobs) {
                     formatJobStatus(
                         job.status
                     );
-                const lastActivity = getLastActivity(job);
-                const inactivity = lastActivity ? now - lastActivity.getTime() : 0;
-                const isOverdue =
-                    inactivity >= OVERDUE_AFTER_MS &&
+                const overdueInfo = getOverdueInfo(job);
+                const inactivity = overdueInfo?.ageMs || 0;
+                const isOverdue = Boolean(overdueInfo?.isOverdue) &&
                     !CLOSED_STATUSES.has(String(job.status || "").toLowerCase());
 
 

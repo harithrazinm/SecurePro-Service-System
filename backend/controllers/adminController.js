@@ -2,6 +2,45 @@ const pool = require("../config/db");
 const crypto = require("crypto");
 const { deleteLocalMediaIfUnreferenced } = require("../services/mediaAccess");
 
+const REQUEST_OVERDUE_SINCE_SQL = `
+    DATE_FORMAT(
+        CASE sr.status
+            WHEN 'pending' THEN COALESCE(
+                (SELECT MAX(history.changed_at)
+                 FROM request_status_history history
+                 WHERE BINARY history.request_id = BINARY sr.id
+                   AND history.new_status = 'pending'),
+                sr.created_at
+            )
+            WHEN 'assigned' THEN COALESCE(
+                sr.assigned_at,
+                (SELECT MAX(history.changed_at)
+                 FROM request_status_history history
+                 WHERE BINARY history.request_id = BINARY sr.id
+                   AND history.new_status = 'assigned'),
+                sr.updated_at
+            )
+            WHEN 'in_progress' THEN COALESCE(
+                sr.technician_started_at,
+                (SELECT MAX(history.changed_at)
+                 FROM request_status_history history
+                 WHERE BINARY history.request_id = BINARY sr.id
+                   AND history.new_status = 'in_progress'),
+                sr.updated_at
+            )
+            WHEN 'awaiting_payment' THEN COALESCE(
+                (SELECT MAX(history.changed_at)
+                 FROM request_status_history history
+                 WHERE BINARY history.request_id = BINARY sr.id
+                   AND history.new_status = 'awaiting_payment'),
+                sr.updated_at
+            )
+            ELSE NULL
+        END,
+        '%Y-%m-%d %H:%i:%s'
+    ) AS overdue_since
+`;
+
 
 /*
  * ======================================================
@@ -37,6 +76,8 @@ async function getRequests(req, res) {
                 DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS scheduled_date,
                 TIME_FORMAT(sr.scheduled_time, '%H:%i:%s') AS scheduled_time,
                 DATE_FORMAT(sr.assigned_at, '%Y-%m-%d %H:%i:%s') AS assigned_at,
+                ${REQUEST_OVERDUE_SINCE_SQL},
+                DATE_FORMAT(sr.technician_started_at, '%Y-%m-%d %H:%i:%s') AS technician_started_at,
 
                 DATE_FORMAT(sr.created_at, '%Y-%m-%d %H:%i:%s') AS created_at,
                 DATE_FORMAT(sr.updated_at, '%Y-%m-%d %H:%i:%s') AS updated_at,
@@ -216,6 +257,12 @@ async function getRequests(req, res) {
 
                         assigned_at:
                             request.assigned_at,
+
+                        overdue_since:
+                            request.overdue_since,
+
+                        technician_started_at:
+                            request.technician_started_at,
 
                         created_at:
                             request.created_at,
@@ -441,6 +488,9 @@ async function getJobPendingRequests(req, res) {
                     DATE_FORMAT(sr.updated_at, '%Y-%m-%d %H:%i:%s') AS updated_at,
                     DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS scheduled_date,
                     TIME_FORMAT(sr.scheduled_time, '%H:%i:%s') AS scheduled_time,
+                    ${REQUEST_OVERDUE_SINCE_SQL},
+                    DATE_FORMAT(sr.assigned_at, '%Y-%m-%d %H:%i:%s') AS assigned_at,
+                    DATE_FORMAT(sr.technician_started_at, '%Y-%m-%d %H:%i:%s') AS technician_started_at,
 
                     u.name AS technician_name,
 
@@ -574,6 +624,15 @@ ORDER BY
 
                         payment_proof_uploaded_at:
                             request.payment_proof_uploaded_at,
+
+                        overdue_since:
+                            request.overdue_since,
+
+                        assigned_at:
+                            request.assigned_at,
+
+                        technician_started_at:
+                            request.technician_started_at,
 
 
                         created_at:
@@ -1976,14 +2035,20 @@ async function updateRequest(req, res) {
                         WHEN ? IS NOT NULL
 
                         THEN
-                            COALESCE(
-                                assigned_at,
-                                NOW()
-                            )
+                            CASE
+                                WHEN ? = 1 THEN NOW()
+                                ELSE COALESCE(assigned_at, NOW())
+                            END
 
                         ELSE
                             assigned_at
 
+                    END,
+
+                technician_started_at =
+                    CASE
+                        WHEN ? = 1 THEN NOW()
+                        ELSE technician_started_at
                     END,
 
                 admin_notes = ?,
@@ -2029,6 +2094,13 @@ async function updateRequest(req, res) {
                 finalScheduledTime,
 
                 finalTechnician,
+
+                Boolean(
+                    finalTechnician &&
+                    (String(finalTechnician) !== String(request.technician_id || "") || request.status !== "assigned")
+                ) ? 1 : 0,
+
+                request.status !== "in_progress" && finalStatus === "in_progress" ? 1 : 0,
 
                 finalAdminNotes,
 

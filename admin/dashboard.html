@@ -40,10 +40,6 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
                 Job Pending
             </a>
-            <a href="requests.html">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1Z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h6"/></svg>
-                Service Requests
-            </a>
             <a href="invoices.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="5" y="3" width="14" height="18" rx="2"/>
@@ -52,6 +48,10 @@
         </svg>
         Invoices & Payments
     </a>
+            <a href="requests.html">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1Z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h6"/></svg>
+                Work Orders
+            </a>
             <a href="cancellation-reviews.html">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>
                 Cancellation Review
@@ -159,6 +159,28 @@
             </div>
         </section>
 
+        <!-- ENQUIRY -->
+        <section class="dashboard-panel enquiry-panel" id="enquirySection">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">ENQUIRY MANAGEMENT</span>
+                    <h2>Enquiry</h2>
+                    <p>Customer service requests for review, quotation or follow-up.</p>
+                </div>
+                <div class="panel-heading-actions">
+                    <span id="enquiryCount" class="panel-count">Loading...</span>
+                    <a class="panel-link" href="quotations.html">View all <span>→</span></a>
+                </div>
+            </div>
+
+            <div class="enquiry-list" id="enquiryList">
+                <div class="job-pending-loading">
+                    <span class="loading-dot"></span>
+                    Loading enquiries...
+                </div>
+            </div>
+        </section>
+
         <!-- JOB PENDING -->
         <section class="dashboard-panel job-pending-panel" id="jobPendingSection">
             <div class="panel-heading">
@@ -180,27 +202,6 @@
                 <div class="job-pending-loading">
                     <span class="loading-dot"></span>
                     Loading job pending...
-                </div>
-            </div>
-        </section>
-
-        <section class="dashboard-panel enquiry-panel" id="enquirySection">
-            <div class="panel-heading">
-                <div>
-                    <span class="eyebrow">ENQUIRY MANAGEMENT</span>
-                    <h2>Enquiry</h2>
-                    <p>Customer service requests for review, quotation or follow-up.</p>
-                </div>
-                <div class="panel-heading-actions">
-                    <span id="enquiryCount" class="panel-count">Loading...</span>
-                    <a class="panel-link" href="quotations.html">View all <span>→</span></a>
-                </div>
-            </div>
-
-            <div class="enquiry-list" id="enquiryList">
-                <div class="job-pending-loading">
-                    <span class="loading-dot"></span>
-                    Loading enquiries...
                 </div>
             </div>
         </section>
@@ -277,7 +278,7 @@
     </main>
 </div>
 
-<script src="js/dashboard.js?v=20261124-2"></script>
+<script src="js/dashboard.js?v=20261206-1"></script>
 <script type="module" src="js/push-notifications.js?v=20261122-1"></script>
 <script src="js/session-timeout.js"></script>
 </body>

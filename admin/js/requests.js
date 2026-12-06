@@ -119,17 +119,9 @@ const searchInput =
     );
 
 
-const statusFilter =
-    document.querySelector(
-        "#statusFilter"
-    );
-
-const serviceFilter = document.querySelector("#serviceFilter");
-const dateFromFilter = document.querySelector("#dateFromFilter");
-const dateToFilter = document.querySelector("#dateToFilter");
-const overdueOnlyFilter = document.querySelector("#overdueOnlyFilter");
-const clearFiltersButton = document.querySelector("#clearFiltersButton");
+const statusFilters = document.querySelector("#statusFilters");
 const filterSummary = document.querySelector("#filterSummary");
+let selectedStatus = "";
 let allRequests = [];
 
 
@@ -427,7 +419,7 @@ async function loadRequests() {
 
 
         allRequests = requests;
-        populateServiceFilter(allRequests);
+        renderStatusFilters();
         applyRequestFilters();
 
 
@@ -475,60 +467,45 @@ function getRequestService(request) {
     return { code: String(service.code || name), name };
 }
 
-function populateServiceFilter(requests) {
-    if (!serviceFilter) return;
-
-    const selected = serviceFilter.value;
-    const services = new Map();
-    requests.forEach(request => {
-        const service = getRequestService(request);
-        services.set(service.code, service.name);
-    });
-
-    serviceFilter.innerHTML = `<option value="">All services</option>${
-        [...services.entries()]
-            .sort((a, b) => a[1].localeCompare(b[1]))
-            .map(([code, name]) => `<option value="${escapeHtml(code)}">${escapeHtml(name)}</option>`)
-            .join("")
-    }`;
-
-    if (services.has(selected)) serviceFilter.value = selected;
-}
-
-function getRequestDateKey(value) {
-    if (!value) return "";
-    const valueText = String(value);
-    if (/^\d{4}-\d{2}-\d{2}/.test(valueText)) return valueText.slice(0, 10);
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "";
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-}
-
 function isRequestOverdue(request, now = Date.now()) {
-    const status = String(request.status || "pending").toLowerCase();
+    const status = normalizeRequestStatus(request.status);
     const activity = new Date(request.updated_at || request.created_at || "");
     return !CLOSED_REQUEST_STATUSES.has(status) &&
         !Number.isNaN(activity.getTime()) &&
         now - activity.getTime() >= REQUEST_OVERDUE_AFTER_MS;
 }
 
+function normalizeRequestStatus(status) {
+    const normalized = String(status || "pending").trim().toLowerCase().replace(/[\s-]+/g, "_");
+    return normalized === "canceled" ? "cancelled" : normalized;
+}
+
+function renderStatusFilters() {
+    if (!statusFilters) return;
+    const counts = new Map();
+    allRequests.forEach(request => {
+        const status = normalizeRequestStatus(request.status);
+        counts.set(status, (counts.get(status) || 0) + 1);
+    });
+
+    statusFilters.querySelectorAll(".status-filter").forEach(button => {
+        const status = button.dataset.status || "";
+        const count = status ? (counts.get(status) || 0) : allRequests.length;
+        const countElement = button.querySelector(".status-filter-count");
+        if (countElement) countElement.textContent = String(count);
+        const active = status === selectedStatus;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+}
+
 function applyRequestFilters() {
     const search = (searchInput?.value || "").trim().toLocaleLowerCase();
-    const status = (statusFilter?.value || "").toLowerCase();
-    const serviceCode = serviceFilter?.value || "";
-    const fromDate = dateFromFilter?.value || "";
-    const toDate = dateToFilter?.value || "";
-    const overdueOnly = Boolean(overdueOnlyFilter?.checked);
 
     const filtered = allRequests.filter(request => {
-        const requestStatus = String(request.status || "pending").toLowerCase();
+        const requestStatus = normalizeRequestStatus(request.status);
         const service = getRequestService(request);
         const customer = request.customer || {};
-        const createdDate = getRequestDateKey(request.created_at);
         const searchable = [
             request.request_code,
             request.id,
@@ -540,22 +517,13 @@ function applyRequestFilters() {
             request.technician?.name
         ].filter(Boolean).join(" ").toLocaleLowerCase();
 
-        if (status && requestStatus !== status) return false;
-        if (serviceCode && service.code !== serviceCode) return false;
+        if (selectedStatus && requestStatus !== selectedStatus) return false;
         if (search && !searchable.includes(search)) return false;
-        if (fromDate && (!createdDate || createdDate < fromDate)) return false;
-        if (toDate && (!createdDate || createdDate > toDate)) return false;
-        if (overdueOnly && !isRequestOverdue(request)) return false;
         return true;
     });
 
     if (filterSummary) {
         filterSummary.textContent = `Showing ${filtered.length} of ${allRequests.length} requests`;
-    }
-
-    if (clearFiltersButton) {
-        clearFiltersButton.disabled = !search && !status && !serviceCode &&
-            !fromDate && !toDate && !overdueOnly;
     }
 
     renderRequests(filtered);
@@ -586,7 +554,7 @@ function renderRequests(
     const now = Date.now();
     const overdueRequests = requests.filter(request => {
         const lastActivity = new Date(request.updated_at || request.created_at || "");
-        return !CLOSED_REQUEST_STATUSES.has(String(request.status || "pending").toLowerCase()) &&
+        return !CLOSED_REQUEST_STATUSES.has(normalizeRequestStatus(request.status)) &&
             !Number.isNaN(lastActivity.getTime()) &&
             now - lastActivity.getTime() >= REQUEST_OVERDUE_AFTER_MS;
     });
@@ -733,9 +701,7 @@ function renderRequests(
                      * ==========================
                      */
 
-                    const status =
-                        request.status ||
-                        "pending";
+                    const status = normalizeRequestStatus(request.status);
 
 
                     /*
@@ -1154,25 +1120,15 @@ if (refreshButton) {
 }
 
 
-[
-    statusFilter,
-    serviceFilter,
-    dateFromFilter,
-    dateToFilter,
-    overdueOnlyFilter
-].forEach(control => control?.addEventListener("change", applyRequestFilters));
-
-searchInput?.addEventListener("input", applyRequestFilters);
-
-clearFiltersButton?.addEventListener("click", () => {
-    if (searchInput) searchInput.value = "";
-    if (statusFilter) statusFilter.value = "";
-    if (serviceFilter) serviceFilter.value = "";
-    if (dateFromFilter) dateFromFilter.value = "";
-    if (dateToFilter) dateToFilter.value = "";
-    if (overdueOnlyFilter) overdueOnlyFilter.checked = false;
+statusFilters?.addEventListener("click", event => {
+    const button = event.target.closest(".status-filter");
+    if (!button || !statusFilters.contains(button)) return;
+    selectedStatus = button.dataset.status || "";
+    renderStatusFilters();
     applyRequestFilters();
 });
+
+searchInput?.addEventListener("input", applyRequestFilters);
 
 
 /*

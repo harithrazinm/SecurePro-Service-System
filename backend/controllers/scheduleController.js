@@ -420,6 +420,12 @@ async function rescheduleWork(req, res) {
             `
             UPDATE service_requests
             SET
+                assigned_at = CASE
+                    WHEN ? IS NOT NULL
+                         AND (technician_id IS NULL OR technician_id <> ?)
+                    THEN NOW()
+                    ELSE assigned_at
+                END,
                 technician_id = ?,
                 scheduled_date = ?,
                 scheduled_time = ?,
@@ -427,6 +433,8 @@ async function rescheduleWork(req, res) {
             WHERE id = ?
             `,
             [
+                newTechnician || null,
+                newTechnician || null,
                 newTechnician,
                 newDate,
                 newTime,

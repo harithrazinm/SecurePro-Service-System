@@ -77,8 +77,7 @@ async function startAssignedRequest(req, res) {
             UPDATE service_requests
             SET
                 status = 'in_progress',
-                technician_started_at =
-                    COALESCE(technician_started_at, NOW()),
+                technician_started_at = NOW(),
                 updated_at = NOW()
             WHERE id = ?
               AND technician_id = ?

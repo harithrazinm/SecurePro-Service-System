@@ -2943,16 +2943,25 @@ async function loadOriginalQuotationHistory() {
             const link = fileUrl
                 ? `<div class="invoice-actions"><a class="invoice-link" href="${escapeHtml(fileUrl)}" target="_blank" rel="noopener noreferrer">View Quotation PDF</a></div>`
                 : `<div class="empty-state">No PDF link is available for this record.</div>`;
+            const proofUrl = resolveFileUrl(quotation.payment_proof_url);
+            const proofLink = proofUrl
+                ? `<div class="invoice-actions"><a class="invoice-link" href="${escapeHtml(proofUrl)}" target="_blank" rel="noopener noreferrer">View Customer Payment Proof</a></div>`
+                : `<div class="empty-state">No customer payment proof has been uploaded for this quotation.</div>`;
             const metadata = [
                 metaItem("Uploaded", formatDate(quotation.created_at)),
                 metaItem("Uploaded By", quotation.created_by_name || "—"),
                 metaItem("Approval", formatLabel(quotation.approval_status || quotation.status || "draft")),
                 metaItem("Revision", quotation.revision_number || (quotations.length - index))
             ].join("");
+            const proofMetadata = [
+                metaItem("Payment Status", formatPaymentStatus(quotation.payment_status || "unpaid")),
+                quotation.payment_proof_name ? metaItem("Proof File", quotation.payment_proof_name) : "",
+                quotation.payment_proof_uploaded_at ? metaItem("Proof Uploaded", formatDate(quotation.payment_proof_uploaded_at)) : ""
+            ].join("");
             const notes = quotation.notes
                 ? `<p class="invoice-help">${escapeHtml(quotation.notes)}</p>`
                 : "";
-            return `<div class="invoice-card"><div class="invoice-card-header"><div><h3>${escapeHtml(quotation.quotation_number || "Original Quotation")}</h3><small>Quotation history record ${quotations.length - index}</small></div><span class="invoice-status">${escapeHtml(formatLabel(quotation.status || "draft"))}</span></div><div class="invoice-meta-grid">${metadata}</div>${notes}${link}</div>`;
+            return `<div class="invoice-card"><div class="invoice-card-header"><div><h3>${escapeHtml(quotation.quotation_number || "Original Quotation")}</h3><small>Quotation history record ${quotations.length - index}</small></div><span class="invoice-status">${escapeHtml(formatLabel(quotation.status || "draft"))}</span></div><div class="invoice-meta-grid">${metadata}</div>${notes}${link}<div class="payment-list"><div class="payment-list-title">Customer Payment Proof</div><div class="invoice-meta-grid">${proofMetadata}</div>${proofLink}</div></div>`;
         }).join("");
     } catch (error) {
         console.error("Load quotation history error:", error);
