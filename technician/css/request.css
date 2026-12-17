@@ -1136,6 +1136,22 @@ textarea {
 
 }
 
+.serial-photo-reminder {
+    margin: 0 0 12px;
+    padding: 13px 16px;
+    border: 1px solid #f2d38a;
+    border-left: 4px solid #d28a12;
+    border-radius: 10px;
+    background: #fff9e9;
+    color: #714b0b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.serial-photo-reminder strong {
+    color: #8a5700;
+}
+
 
 .form-group {
 

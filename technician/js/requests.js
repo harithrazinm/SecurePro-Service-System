@@ -65,7 +65,7 @@ function renderWork() {
     const overdueAlert = document.getElementById("overdueWorkAlert");
     if (overdueAlert) {
         overdueAlert.hidden = overdueCount === 0;
-        overdueAlert.textContent = overdueCount ? `⚠ ${overdueCount} job${overdueCount === 1 ? "" : "s"} overdue: Assigned over 3 days, or In Progress/Awaiting Payment over 7 days` : "";
+        overdueAlert.textContent = overdueCount ? `⚠ ${overdueCount} job${overdueCount === 1 ? "" : "s"} overdue` : "";
     }
     document.getElementById("workLoading").style.display = "none";
     document.getElementById("resultCount").textContent = `${rows.length} request${rows.length === 1 ? "" : "s"}`;

@@ -49,7 +49,7 @@ function renderRequests(){
     const isOverdue=r=>Boolean(SoproOverdue.get(r,now)?.isOverdue);
     const overdueIds=new Set(requests.filter(isOverdue).map(r=>String(r.id)));
     const alert=document.getElementById("dashboardOverdueAlert"), alertText=document.getElementById("dashboardOverdueText");
-    if(alert&&alertText){alert.hidden=overdueIds.size===0;alertText.textContent=`⚠ ${overdueIds.size} job${overdueIds.size===1?"":"s"} overdue: Assigned over 3 days, or In Progress/Awaiting Payment over 7 days.`;}
+    if(alert&&alertText){alert.hidden=overdueIds.size===0;alertText.textContent=`⚠ ${overdueIds.size} job${overdueIds.size===1?"":"s"} overdue.`;}
     loading.style.display="none";
     const active=requests.filter(r=>!["completed","cancelled","canceled"].includes(String(r.status||"").toLowerCase())).sort((a,b)=>latestJobTimeValue(b)-latestJobTimeValue(a)).slice(0,5);
     if(!active.length){list.hidden=true;empty.hidden=false;return;}
