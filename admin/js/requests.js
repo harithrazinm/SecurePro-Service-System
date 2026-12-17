@@ -131,7 +131,6 @@ const refreshButton =
     );
 
 const overdueRequestCount = document.querySelector("#overdueRequestCount");
-const REQUEST_OVERDUE_AFTER_MS = 48 * 60 * 60 * 1000;
 const CLOSED_REQUEST_STATUSES = new Set(["completed", "cancelled", "canceled"]);
 
 
@@ -388,7 +387,7 @@ async function loadRequests() {
          *
          */
 
-        const result = await apiRequest("/admin/requests");
+        const result = await apiRequest("/admin/requests", { cache: "no-store" });
 
 
         if (!result) {
@@ -468,11 +467,7 @@ function getRequestService(request) {
 }
 
 function isRequestOverdue(request, now = Date.now()) {
-    const status = normalizeRequestStatus(request.status);
-    const activity = new Date(request.updated_at || request.created_at || "");
-    return !CLOSED_REQUEST_STATUSES.has(status) &&
-        !Number.isNaN(activity.getTime()) &&
-        now - activity.getTime() >= REQUEST_OVERDUE_AFTER_MS;
+    return Boolean(SoproOverdue.get(request, now)?.isOverdue);
 }
 
 function normalizeRequestStatus(status) {
@@ -560,16 +555,11 @@ function renderRequests(
     }
 
     const now = Date.now();
-    const overdueRequests = requests.filter(request => {
-        const lastActivity = new Date(request.updated_at || request.created_at || "");
-        return !CLOSED_REQUEST_STATUSES.has(normalizeRequestStatus(request.status)) &&
-            !Number.isNaN(lastActivity.getTime()) &&
-            now - lastActivity.getTime() >= REQUEST_OVERDUE_AFTER_MS;
-    });
+    const overdueRequests = requests.filter(request => isRequestOverdue(request, now));
     if (overdueRequestCount) {
         overdueRequestCount.hidden = overdueRequests.length === 0;
         overdueRequestCount.textContent = overdueRequests.length
-            ? `⚠ ${overdueRequests.length} overdue (48h+)`
+            ? `⚠ ${overdueRequests.length} overdue by status deadline`
             : "";
     }
 
@@ -753,15 +743,10 @@ function renderRequests(
                         request.id ||
                         "";
 
-                    const lastActivity = new Date(request.updated_at || request.created_at || "");
-                    const inactivityMs = Number.isNaN(lastActivity.getTime()) ? 0 : now - lastActivity.getTime();
-                    const isOverdue =
-                        !CLOSED_REQUEST_STATUSES.has(String(status).toLowerCase()) &&
-                        inactivityMs >= REQUEST_OVERDUE_AFTER_MS;
-                    const overdueHours = Math.floor(inactivityMs / (60 * 60 * 1000));
-                    const overdueAge = overdueHours >= 48
-                        ? `${Math.floor(overdueHours / 24)}d ${overdueHours % 24}h`
-                        : "48h+";
+                    const overdueInfo = SoproOverdue.get(request, now);
+                    const isOverdue = Boolean(overdueInfo?.isOverdue);
+                    const overdueHours = Math.floor((overdueInfo?.ageMs || 0) / (60 * 60 * 1000));
+                    const overdueAge = `${Math.floor(overdueHours / 24)}d ${overdueHours % 24}h`;
 
 
                     /*
@@ -892,7 +877,7 @@ function renderRequests(
                                     date
                                 )}
 
-                                ${isOverdue ? `<span class="request-overdue-badge">⚠ Overdue · ${escapeHtml(overdueAge)}</span>` : ""}
+                                ${isOverdue ? `<span class="request-overdue-badge">⚠ Overdue · ${escapeHtml(overdueInfo.reason)} (${escapeHtml(overdueAge)})</span>` : ""}
 
                             </td>
 

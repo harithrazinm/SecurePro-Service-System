@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const pool = require("../config/db");
+const { overdueSinceSql } = require("../services/requestOverdue");
 
 
 function uuid() {
@@ -200,6 +201,8 @@ async function getAssignedRequests(req, res) {
                     sr.customer_location_link,
 
                     sr.status,
+
+                    ${overdueSinceSql},
 
                     sr.admin_notes,
 

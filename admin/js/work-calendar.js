@@ -142,19 +142,7 @@ function updateSummary() {
             scheduled++;
         }
 
-        if (
-            job.status !== "completed" &&
-            job.status !== "cancelled" &&
-            job.scheduled_date
-        ) {
-            const dateOnly = String(job.scheduled_date).slice(0, 10);
-
-            if (
-                dateOnly < now.toISOString().slice(0, 10)
-            ) {
-                overdue++;
-            }
-        }
+        if (SoproOverdue.get(job, now.getTime())?.isOverdue) overdue++;
     });
 
     document.querySelector("#scheduledCount").textContent = scheduled;

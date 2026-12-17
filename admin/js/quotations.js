@@ -71,13 +71,6 @@ let proofQuotationId =
 let editingQuotation =
     null;
 
-const quotationOverdueCount = document.querySelector("#quotationOverdueCount");
-const REQUEST_OVERDUE_LIMITS_MS = {
-    pending: 3 * 24 * 60 * 60 * 1000,
-    assigned: 3 * 24 * 60 * 60 * 1000,
-    in_progress: 7 * 24 * 60 * 60 * 1000,
-    awaiting_payment: 7 * 24 * 60 * 60 * 1000
-};
 const ENQUIRY_SERVICE_CATEGORIES = [
     { key: "new_system", label: "New System", description: "New equipment and system installations" },
     { key: "inspection", label: "Inspection", description: "Inspections and site assessments" },
@@ -1374,33 +1367,6 @@ function getRequestSubmittedDate(request) {
     );
 }
 
-function getRequestOverdueInfo(request, now = Date.now()) {
-    const status = normalizeRequestStatus(request?.status);
-    const limitMs = REQUEST_OVERDUE_LIMITS_MS[status];
-    if (!limitMs) return null;
-
-    const timestamp = request?.overdue_since || ({
-        pending: getRequestSubmittedDate(request),
-        assigned: request?.assigned_at,
-        in_progress: request?.technician_started_at,
-        awaiting_payment: request?.updated_at
-    })[status];
-    if (!timestamp) return null;
-
-    const enteredAt = new Date(String(timestamp).replace(" ", "T"));
-    if (Number.isNaN(enteredAt.getTime())) return null;
-
-    const ageMs = Math.max(0, now - enteredAt.getTime());
-    return { ageMs, isOverdue: ageMs >= limitMs };
-}
-
-function getOverdueAgeLabel(milliseconds) {
-    const hours = Math.floor(milliseconds / (60 * 60 * 1000));
-    const days = Math.floor(hours / 24);
-    const remainingHours = hours % 24;
-    return days ? `${days}d ${remainingHours}h` : `${hours}h`;
-}
-
 function renderQuotationJobQueue() {
     if (!quotationJobList) return;
 
@@ -1429,15 +1395,6 @@ function renderQuotationJobQueue() {
         });
 
     if (quotationJobCount) quotationJobCount.textContent = String(jobs.length);
-    const overdueJobs = jobs.filter(request => {
-        return getRequestOverdueInfo(request)?.isOverdue;
-    });
-    if (quotationOverdueCount) {
-        quotationOverdueCount.hidden = overdueJobs.length === 0;
-        quotationOverdueCount.textContent = overdueJobs.length
-            ? `⚠ ${overdueJobs.length} overdue by status timeline`
-            : "";
-    }
 
     if (!jobs.length) {
         quotationJobList.innerHTML = `
@@ -1495,25 +1452,20 @@ function renderQuotationJobItem(request, quotationCountByRequest) {
         const service = escapeHtml(getRequestServiceName(request));
         const status = escapeHtml(formatStatus(request.status || 'pending'));
         const submitted = escapeHtml(formatDate(getRequestSubmittedDate(request)));
-        const overdueInfo = getRequestOverdueInfo(request);
-        const isOverdue = Boolean(overdueInfo?.isOverdue);
 
         return `
-            <article class="quotation-job-item${isOverdue ? ' quotation-job-item-overdue' : ''}">
+            <article class="quotation-job-item">
                 <div class="quotation-job-main">
                     <div class="quotation-job-heading">
                         <span class="quotation-job-code">${requestCode}</span>
-                        ${isOverdue ? `<span class="quotation-overdue-badge">⚠ Overdue · ${escapeHtml(getOverdueAgeLabel(overdueInfo.ageMs))}</span>` : ''}
                         <strong class="quotation-job-customer">${customer}</strong>
                     </div>
                     <div class="quotation-job-meta">
                         <span>${service}</span>
                         <span>Status: ${status}</span>
                         <span>Submitted: ${submitted}</span>
-                        <span>Status since: ${escapeHtml(formatDate(request.overdue_since || request.updated_at || getRequestSubmittedDate(request)))}</span>
                         <span>${count ? `${count} quotation record(s) in history` : 'No quotation uploaded yet'}</span>
                     </div>
-                    ${isOverdue ? `<a class="quotation-overdue-review" href="request.html?id=${encodeURIComponent(request.id)}">Review request →</a>` : ''}
                 </div>
                 <div class="quotation-job-actions has-assign">
                     <button type="button" class="quotation-job-upload" data-upload-quotation="${requestId}">

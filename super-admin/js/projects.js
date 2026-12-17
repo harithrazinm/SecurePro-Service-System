@@ -15,7 +15,6 @@ const API_BASE =
         
 const TOKEN_KEY = "securepro_super_admin_token";
 const USER_KEY = "securepro_super_admin_user";
-const OVERDUE_AFTER_MS = 48 * 60 * 60 * 1000;
 const CLOSED_STATUSES = new Set(["completed", "cancelled", "canceled"]);
 const ACTIVE_JOB_STATUSES = new Set(["in_progress", "waiting_parts", "awaiting_payment"]);
 const TECHNICIAN_FIRST_SERVICES = new Set(["troubleshoot_repair", "maintenance_service", "inspection"]);
@@ -60,16 +59,10 @@ const lastActivity = request => {
     return Number.isNaN(d.getTime()) ? null : d;
 };
 
-const isOverdue = request => {
-    const activity = lastActivity(request);
-    return !CLOSED_STATUSES.has(String(request.status || "").toLowerCase()) &&
-        activity && Date.now() - activity.getTime() >= OVERDUE_AFTER_MS;
-};
+const isOverdue = request => Boolean(SoproOverdue.get(request)?.isOverdue);
 
 const overdueAgeLabel = request => {
-    const activity = lastActivity(request);
-    const hours = activity ? Math.floor((Date.now() - activity.getTime()) / (60 * 60 * 1000)) : 0;
-    return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+    return SoproOverdue.get(request)?.age || "—";
 };
 
 
@@ -435,7 +428,7 @@ function render() {
     if (overdueAlert) {
         overdueAlert.hidden = overdueCount === 0;
         overdueAlert.textContent = overdueCount
-            ? `⚠ ${overdueCount} open request${overdueCount === 1 ? "" : "s"} untouched for 48+ hours — review these items.`
+            ? `⚠ ${overdueCount} open request${overdueCount === 1 ? "" : "s"} past the current status deadline — review these items.`
             : "";
     }
     rows.sort((a, b) => createdTimestamp(b) - createdTimestamp(a));
@@ -587,7 +580,7 @@ function render() {
                     <small>
                         ${esc(date(project.created_at))}
                     </small>
-                    ${isOverdue(project) ? `<span class="project-overdue-badge">⚠ Overdue · ${esc(overdueAgeLabel(project))}</span>` : ""}
+                    ${isOverdue(project) ? `<span class="project-overdue-badge">⚠ Overdue · ${esc(SoproOverdue.get(project).reason)} (${esc(overdueAgeLabel(project))})</span>` : ""}
                 </td>
 
 

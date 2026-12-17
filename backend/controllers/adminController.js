@@ -1,45 +1,7 @@
 const pool = require("../config/db");
 const crypto = require("crypto");
 const { deleteLocalMediaIfUnreferenced } = require("../services/mediaAccess");
-
-const REQUEST_OVERDUE_SINCE_SQL = `
-    DATE_FORMAT(
-        CASE sr.status
-            WHEN 'pending' THEN COALESCE(
-                (SELECT MAX(history.changed_at)
-                 FROM request_status_history history
-                 WHERE BINARY history.request_id = BINARY sr.id
-                   AND history.new_status = 'pending'),
-                sr.created_at
-            )
-            WHEN 'assigned' THEN COALESCE(
-                sr.assigned_at,
-                (SELECT MAX(history.changed_at)
-                 FROM request_status_history history
-                 WHERE BINARY history.request_id = BINARY sr.id
-                   AND history.new_status = 'assigned'),
-                sr.updated_at
-            )
-            WHEN 'in_progress' THEN COALESCE(
-                sr.technician_started_at,
-                (SELECT MAX(history.changed_at)
-                 FROM request_status_history history
-                 WHERE BINARY history.request_id = BINARY sr.id
-                   AND history.new_status = 'in_progress'),
-                sr.updated_at
-            )
-            WHEN 'awaiting_payment' THEN COALESCE(
-                (SELECT MAX(history.changed_at)
-                 FROM request_status_history history
-                 WHERE BINARY history.request_id = BINARY sr.id
-                   AND history.new_status = 'awaiting_payment'),
-                sr.updated_at
-            )
-            ELSE NULL
-        END,
-        '%Y-%m-%d %H:%i:%s'
-    ) AS overdue_since
-`;
+const { overdueSinceSql: REQUEST_OVERDUE_SINCE_SQL } = require("../services/requestOverdue");
 
 
 /*
@@ -173,6 +135,7 @@ async function getRequests(req, res) {
             );
 
 
+        res.set("Cache-Control", "no-store");
         return res.json({
 
             success: true,
@@ -1532,11 +1495,15 @@ async function getDashboardSummary(req, res) {
                         filled_by = 'admin'
                     ) AS admin_filled_total
 
-                FROM service_requests
+                -- Count the same rows returned by GET /admin/requests (Work Orders).
+                -- Deleted requests no longer have a service_requests row.
+                FROM service_requests sr
+                INNER JOIN services s ON sr.service_id = s.id
                 `
             );
 
 
+        res.set("Cache-Control", "no-store");
         return res.json({
 
             success: true,

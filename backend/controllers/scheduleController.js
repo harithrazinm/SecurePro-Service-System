@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const pool = require("../config/db");
+const { overdueSinceSql } = require("../services/requestOverdue");
 
 function uuid() {
     return crypto.randomUUID();
@@ -61,6 +62,7 @@ async function getSchedules(req, res) {
                 sr.customer_phone,
                 sr.customer_address,
                 sr.status,
+                ${overdueSinceSql},
                 sr.technician_id,
                 DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS scheduled_date,
                 TIME_FORMAT(sr.scheduled_time, '%H:%i:%s') AS scheduled_time,

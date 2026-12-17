@@ -16,12 +16,6 @@ const errorBox = document.querySelector("#dashboardError");
 const searchInput = document.querySelector("#searchInput");
 const overdueJobCount = document.querySelector("#overdueJobCount");
 const CLOSED_STATUSES = new Set(["completed", "cancelled", "canceled"]);
-const OVERDUE_LIMITS_MS = {
-    pending: 3 * 24 * 60 * 60 * 1000,
-    assigned: 3 * 24 * 60 * 60 * 1000,
-    in_progress: 7 * 24 * 60 * 60 * 1000,
-    awaiting_payment: 7 * 24 * 60 * 60 * 1000
-};
 
 ["#sidebarAdminName", "#topbarAdminName"].forEach(selector => {
     const element = document.querySelector(selector);
@@ -39,23 +33,7 @@ function formatDate(value) {
 }
 
 function getOverdueInfo(job, now = Date.now()) {
-    const status = String(job?.status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-    const limitMs = OVERDUE_LIMITS_MS[status];
-    if (!limitMs) return null;
-
-    const timestamp = job?.overdue_since || ({
-        pending: job?.created_at,
-        assigned: job?.assigned_at,
-        in_progress: job?.technician_started_at,
-        awaiting_payment: job?.updated_at
-    })[status];
-    if (!timestamp) return null;
-
-    const enteredAt = new Date(String(timestamp).replace(" ", "T"));
-    if (Number.isNaN(enteredAt.getTime())) return null;
-
-    const ageMs = Math.max(0, now - enteredAt.getTime());
-    return { ageMs, isOverdue: ageMs >= limitMs };
+    return SoproOverdue.get(job, now);
 }
 
 function overdueAge(milliseconds) {
@@ -275,7 +253,7 @@ function renderJobs(jobs) {
                                 )}
                             </span>
 
-                            ${isOverdue ? `<span class="job-overdue-badge">⚠ Overdue · ${escapeHtml(overdueAge(inactivity))}</span>` : ""}
+                            ${isOverdue ? `<span class="job-overdue-badge">⚠ Overdue · ${escapeHtml(overdueInfo.reason)} (${escapeHtml(overdueAge(inactivity))})</span>` : ""}
 
                             <span class="request-date">
                                 ${

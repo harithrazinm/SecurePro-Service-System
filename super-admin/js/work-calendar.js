@@ -87,9 +87,6 @@ function serviceName(job) {
 }
 
 function updateSummary() {
-    const today =
-        new Date().toISOString().slice(0, 10);
-
     let scheduled = 0;
     let progress = 0;
     let completed = 0;
@@ -104,14 +101,7 @@ function updateSummary() {
             scheduled++;
         }
 
-        if (
-            job.status !== "completed" &&
-            job.status !== "cancelled" &&
-            job.scheduled_date &&
-            String(job.scheduled_date).slice(0, 10) < today
-        ) {
-            overdue++;
-        }
+        if (SoproOverdue.get(job)?.isOverdue) overdue++;
     });
 
     document.querySelector("#scheduledCount").textContent = scheduled;

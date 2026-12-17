@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const { decorateMediaReferences } = require("../services/mediaStorage");
+const { overdueSinceSql } = require("../services/requestOverdue");
 
 /*
  * ======================================================
@@ -488,6 +489,8 @@ async function getProjects(req, res) {
                 sr.customer_email,
 
                 sr.status,
+
+                ${overdueSinceSql},
 
                 sr.technician_id,
 
