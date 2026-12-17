@@ -7,7 +7,7 @@
    <link rel="stylesheet" href="css/admin.css">
     <link rel="stylesheet" href="css/admin-theme.css">
     <link rel="stylesheet" href="css/request.css">
-    <link rel="stylesheet" href="css/invoices-management.css?v=20261206-6">
+    <link rel="stylesheet" href="css/invoices-management.css?v=20261206-9">
     <link rel="stylesheet" href="css/admin-navigation.css?v=20261123-1">
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 </head>
@@ -92,18 +92,6 @@
         </div>
     </section>
 
-    <section class="workflow-strip">
-        <div class="workflow-step active"><span>01</span><div><strong>Prepare</strong><small>Upload invoice</small></div></div>
-        <div class="workflow-line"></div>
-        <div class="workflow-step"><span>02</span><div><strong>Send</strong><small>WhatsApp / Email</small></div></div>
-        <div class="workflow-line"></div>
-        <div class="workflow-step"><span>03</span><div><strong>Receipt</strong><small>Customer payment proof</small></div></div>
-        <div class="workflow-line"></div>
-        <div class="workflow-step"><span>04</span><div><strong>Verify</strong><small>Confirm payment</small></div></div>
-        <div class="workflow-line"></div>
-        <div class="workflow-step"><span>05</span><div><strong>Complete</strong><small>Close service request</small></div></div>
-    </section>
-
     <section class="invoice-upload-grid" aria-label="Invoice and payment proof uploads">
     <section class="invoice-create-card invoice-section-card">
         <div class="section-title-row">
@@ -179,6 +167,22 @@
             </div>
         </div>
 
+        <div class="invoice-filter-toolbar">
+            <label class="invoice-search" for="invoiceSearch">
+                <span aria-hidden="true">⌕</span>
+                <input id="invoiceSearch" type="search" placeholder="Search invoice, customer or request..." autocomplete="off">
+            </label>
+            <div class="invoice-status-filters" id="invoiceStatusFilters" role="group" aria-label="Filter invoices by status">
+                <button type="button" class="invoice-filter active" data-invoice-status="all" aria-pressed="true">All <span data-filter-count>0</span></button>
+                <button type="button" class="invoice-filter" data-invoice-status="draft" aria-pressed="false">Draft <span data-filter-count>0</span></button>
+                <button type="button" class="invoice-filter" data-invoice-status="sent" aria-pressed="false">Sent <span data-filter-count>0</span></button>
+                <button type="button" class="invoice-filter" data-invoice-status="payment_submitted" aria-pressed="false">Payment Submitted <span data-filter-count>0</span></button>
+                <button type="button" class="invoice-filter" data-invoice-status="paid" aria-pressed="false">Paid <span data-filter-count>0</span></button>
+                <button type="button" class="invoice-filter" data-invoice-status="cancelled" aria-pressed="false">Cancelled <span data-filter-count>0</span></button>
+            </div>
+            <p class="invoice-filter-summary" id="invoiceFilterSummary" aria-live="polite"></p>
+        </div>
+
         <div class="table-wrap">
             <table>
                 <thead>
@@ -200,7 +204,7 @@
 </main>
 </div>
 
-<script src="js/invoices.js?v=20261206-7"></script>
+<script src="js/invoices.js?v=20261206-8"></script>
 <script src="js/session-timeout.js?v=20260927-2"></script>
 </body>
 </html>

@@ -1114,6 +1114,155 @@
     }
 }
 
+.invoice-filter-toolbar {
+    display: grid;
+    gap: 14px;
+    margin: 6px 0 18px;
+}
+
+.invoice-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 14px;
+    color: #73839b;
+    background: #f8fafc;
+    border: 1px solid #dce5f0;
+    border-radius: 11px;
+}
+
+.invoice-search:focus-within {
+    border-color: #7aa7ff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+}
+
+.invoice-search > span {
+    font-size: 24px;
+    line-height: 1;
+}
+
+.invoice-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    color: #172b4d;
+    background: transparent;
+    font: inherit;
+}
+
+.invoice-search input::placeholder {
+    color: #91a0b5;
+}
+
+.invoice-status-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.invoice-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 7px 12px;
+    border: 1px solid #dce5f0;
+    border-radius: 999px;
+    color: #4b5f7e;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.invoice-filter:hover {
+    border-color: #9db9e8;
+    background: #f6f9ff;
+}
+
+.invoice-filter [data-filter-count] {
+    display: inline-grid;
+    min-width: 21px;
+    height: 21px;
+    place-items: center;
+    padding: 0 5px;
+    border-radius: 999px;
+    color: #64748b;
+    background: #edf2f8;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.invoice-filter.active {
+    border-color: #2563eb;
+    color: #fff;
+    background: #2563eb;
+}
+
+.invoice-filter.active [data-filter-count] {
+    color: #1d4ed8;
+    background: #fff;
+}
+
+.invoice-filter[data-invoice-status="draft"].active { border-color: #64748b; background: #64748b; }
+.invoice-filter[data-invoice-status="sent"].active { border-color: #2563eb; background: #2563eb; }
+.invoice-filter[data-invoice-status="payment_submitted"].active { border-color: #d97706; background: #d97706; }
+.invoice-filter[data-invoice-status="paid"].active { border-color: #059669; background: #059669; }
+.invoice-filter[data-invoice-status="cancelled"].active { border-color: #dc2626; background: #dc2626; }
+
+.invoice-filter:not(.active)[data-invoice-status="all"] {
+    color: #1e40af;
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+
+.invoice-filter:not(.active)[data-invoice-status="draft"] {
+    color: #334155;
+    border-color: #cbd5e1;
+    background: #f1f5f9;
+}
+
+.invoice-filter:not(.active)[data-invoice-status="sent"] {
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+    background: #eff6ff;
+}
+
+.invoice-filter:not(.active)[data-invoice-status="payment_submitted"] {
+    color: #92400e;
+    border-color: #fcd34d;
+    background: #fffbeb;
+}
+
+.invoice-filter:not(.active)[data-invoice-status="paid"] {
+    color: #047857;
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+}
+
+.invoice-filter:not(.active)[data-invoice-status="cancelled"] {
+    color: #b91c1c;
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+.invoice-filter-summary {
+    margin: -5px 0 0;
+    color: #75849a;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .invoice-filter-toolbar { gap: 11px; }
+    .invoice-status-filters { flex-wrap: nowrap; overflow-x: auto; padding: 1px 0 5px; }
+    .invoice-filter { flex: 0 0 auto; }
+}
+
 /* =========================================================
    POLISHED INVOICE PAGE
    Content only — NAVBAR IS UNTOUCHED.
@@ -2089,12 +2238,12 @@ main {
 }
 
 .invoice-page .invoice-upload-grid .section-number {
-    color: #2459bd;
+    color: #2459bd !important;
     font-weight: 850;
 }
 
 .invoice-page .invoice-upload-grid .payment-section .section-number {
-    color: #087e78;
+    color: #087e78 !important;
 }
 
 .invoice-page .invoice-upload-grid .invoice-form {

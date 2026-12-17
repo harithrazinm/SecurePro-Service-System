@@ -16,6 +16,7 @@ let invoices = [];
 let proofs = [];
 let enquiryProofs = [];
 let referralUsages = [];
+let selectedInvoiceStatus = "all";
 
 if (user?.name) $("topbarAdminName").textContent = user.name;
 $("logoutButton").onclick = () => {
@@ -106,12 +107,36 @@ function renderInvoices() {
 
     records.sort((a, b) => b.sortDate - a.sortDate);
 
-    if (!records.length) {
-        invoiceBody.innerHTML = `<tr><td colspan="5" class="empty-state">No final invoices uploaded yet.</td></tr>`;
+    const search = ($("invoiceSearch")?.value || "").trim().toLocaleLowerCase();
+    const filteredRecords = records.filter(record => {
+        const invoice = record.invoice;
+        if (selectedInvoiceStatus !== "all" && String(invoice.status || "").toLowerCase() !== selectedInvoiceStatus) {
+            return false;
+        }
+        if (!search) return true;
+        const searchable = [
+            invoice.invoice_number,
+            invoice.customer_name,
+            invoice.customer_email,
+            invoice.customer_phone,
+            invoice.request_code
+        ].filter(Boolean).join(" ").toLocaleLowerCase();
+        return searchable.includes(search);
+    });
+
+    renderInvoiceFilters(records);
+    const summary = $("invoiceFilterSummary");
+    if (summary) summary.textContent = `Showing ${filteredRecords.length} of ${records.length} invoices`;
+
+    if (!filteredRecords.length) {
+        const emptyMessage = records.length
+            ? "No invoices match these filters."
+            : "No final invoices uploaded yet.";
+        invoiceBody.innerHTML = `<tr><td colspan="5" class="empty-state">${emptyMessage}</td></tr>`;
         return;
     }
 
-    invoiceBody.innerHTML = records.map(record => {
+    invoiceBody.innerHTML = filteredRecords.map(record => {
         const i = record.invoice;
         const referral = referralUsages.find(r => String(r.request_id) === String(i.request_id));
         const referralHtml = referral
@@ -151,7 +176,7 @@ function renderInvoices() {
                                 <button class="action-button danger" data-reject="${esc(p.id)}">Reject</button>
                            </div>`
                         : ""}
-                </div>`).join("")
+                </div>`).join("");
         const proofHtml = [enquiryProofHtml, invoiceProofHtml].filter(Boolean).join("") ||
             `<span class="muted">No payment proof submitted</span>`;
 
@@ -168,6 +193,37 @@ function renderInvoices() {
     </tr>`;
     }).join("");
 }
+
+function renderInvoiceFilters(records) {
+    const filters = $("invoiceStatusFilters");
+    if (!filters) return;
+    const counts = new Map();
+    records.forEach(record => {
+        const current = String(record.invoice.status || "").toLowerCase();
+        counts.set(current, (counts.get(current) || 0) + 1);
+    });
+    filters.querySelectorAll("[data-invoice-status]").forEach(button => {
+        const value = button.dataset.invoiceStatus;
+        const count = value === "all" ? records.length : (counts.get(value) || 0);
+        const countElement = button.querySelector("[data-filter-count]");
+        if (countElement) countElement.textContent = String(count);
+        const active = value === selectedInvoiceStatus;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+}
+
+/*
+ * The table is filtered client-side so search and status filters compose
+ * without another API request. `load()` refreshes the same filtered view.
+ */
+$("invoiceSearch")?.addEventListener("input", renderInvoices);
+$("invoiceStatusFilters")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-invoice-status]");
+    if (!button) return;
+    selectedInvoiceStatus = button.dataset.invoiceStatus || "all";
+    renderInvoices();
+});
 
 async function loadInvoiceOptions() {
     const select = $("invoiceId");
