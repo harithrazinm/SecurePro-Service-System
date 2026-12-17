@@ -346,6 +346,9 @@ app.use(
 );
 
 // ======================================================
+// Public page counts have a separate quota from service requests.
+app.post("/api/visitor-activity", rateLimit({windowMs:60000, max:120}), require("./controllers/visitorActivity").record);
+
 // SUPER ADMIN MONITORING ROUTES
 // ======================================================
 

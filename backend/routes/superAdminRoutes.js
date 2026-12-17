@@ -20,6 +20,7 @@ const router = express.Router();
 router.use(authMiddleware, authMiddleware.requireSuperAdmin);
 
 // READ-ONLY monitoring endpoints.
+router.get("/visitor-activity", require("../controllers/visitorActivity").summary);
 router.get("/dashboard", getDashboard);
 router.get("/projects", getProjects);
 router.get("/projects/:id", getProjectById);
