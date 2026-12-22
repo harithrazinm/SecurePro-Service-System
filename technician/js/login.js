@@ -13,10 +13,8 @@ const existingToken =
 
 
 if (existingToken) {
-
     window.location.href =
         "dashboard.html";
-
 }
 
 

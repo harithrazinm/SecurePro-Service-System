@@ -2,7 +2,8 @@ const express = require("express");
 
 const {
     login,
-    me
+    me,
+    changeOwnPassword
 } = require("../controllers/authController");
 
 const authMiddleware =
@@ -23,6 +24,12 @@ router.get(
     "/me",
     authMiddleware,
     me
+);
+
+router.post(
+    "/change-password",
+    authMiddleware,
+    changeOwnPassword
 );
 
 

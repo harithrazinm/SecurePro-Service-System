@@ -67,7 +67,9 @@ async function login(req, res) {
                     email,
                     password,
                     role,
-                    status
+                    status,
+                    auth_version,
+                    must_change_password
                 FROM users
                 WHERE email = ?
                 LIMIT 1
@@ -165,7 +167,10 @@ async function login(req, res) {
                         user.email,
 
                     role:
-                        user.role
+                        user.role,
+
+                    auth_version:
+                        Number(user.auth_version || 0)
                 },
 
                 JWT_SECRET,
@@ -208,7 +213,10 @@ async function login(req, res) {
                         user.role,
 
                     status:
-                        user.status
+                        user.status,
+
+                    must_change_password:
+                        Boolean(user.must_change_password)
 
                 }
 
@@ -237,6 +245,36 @@ async function login(req, res) {
 
 }
 
+async function changeOwnPassword(req, res) {
+    const newPassword = String(req.body?.new_password || "");
+    const confirmPassword = String(req.body?.confirm_password || "");
+    if (newPassword.length < 12 || newPassword.length > 128 || !/[a-z]/.test(newPassword) || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+        return res.status(400).json({ success: false, message: "Use 12–128 characters with at least one lowercase letter, uppercase letter, and number." });
+    }
+    if (newPassword !== confirmPassword) {
+        return res.status(400).json({ success: false, message: "The new passwords do not match." });
+    }
+    if (!req.user?.must_change_password) {
+        return res.status(403).json({ success: false, message: "A password reset is not pending for this account." });
+    }
+
+    try {
+        const passwordHash = await bcrypt.hash(newPassword, 12);
+        const [result] = await pool.query(
+            `UPDATE users SET password = ?, must_change_password = 0, auth_version = auth_version + 1
+             WHERE id = ? AND auth_version = ? AND status = 'active' AND must_change_password = 1`,
+            [passwordHash, req.user.id, Number(req.user.auth_version || 0)]
+        );
+        if (!result.affectedRows) {
+            return res.status(409).json({ success: false, message: "This password reset is no longer valid. Sign in again and retry." });
+        }
+        return res.json({ success: true, message: "Password updated. Sign in again with your new password." });
+    } catch (error) {
+        console.error("Change temporary password error:", error.code || error.message);
+        return res.status(500).json({ success: false, message: "Unable to update your password." });
+    }
+}
+
 
 // ======================================================
 // GET CURRENT USER
@@ -254,7 +292,8 @@ async function me(req, res) {
                     name,
                     email,
                     role,
-                    status
+                    status,
+                    must_change_password
                 FROM users
                 WHERE id = ?
                 LIMIT 1
@@ -294,7 +333,10 @@ async function me(req, res) {
             success: true,
 
             data:
-                users[0]
+                {
+                    ...users[0],
+                    must_change_password: Boolean(users[0].must_change_password)
+                }
 
         });
 
@@ -328,6 +370,8 @@ module.exports = {
 
     login,
 
-    me
+    me,
+
+    changeOwnPassword
 
 };

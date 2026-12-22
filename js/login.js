@@ -2,9 +2,9 @@ const API_BASE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
   ? "http://localhost:5001/api"
   : "/api";
 const destinations = {
-  admin: { token: "securepro_admin_token", user: "securepro_admin_user", path: "admin/dashboard.html" },
-  super_admin: { token: "securepro_super_admin_token", user: "securepro_super_admin_user", path: "super-admin/dashboard.html" },
-  technician: { token: "securepro_technician_token", user: "securepro_technician_user", path: "technician/dashboard.html" }
+  admin: { token: "securepro_admin_token", user: "securepro_admin_user", path: "admin/dashboard.html", changePath: "super-admin/change-password.html" },
+  super_admin: { token: "securepro_super_admin_token", user: "securepro_super_admin_user", path: "super-admin/dashboard.html", changePath: "super-admin/change-password.html" },
+  technician: { token: "securepro_technician_token", user: "securepro_technician_user", path: "technician/dashboard.html", changePath: "super-admin/change-password.html" }
 };
 
 const form = document.querySelector("#loginForm");
@@ -62,8 +62,10 @@ form.addEventListener("submit", async event => {
     localStorage.setItem(session.token, result.data.token);
     localStorage.setItem(session.user, JSON.stringify(result.data.user));
 
-    // Let supported browsers offer to save this sign-in in their password manager.
-    if (window.PasswordCredential && navigator.credentials?.store) {
+    const requiresPasswordChange = Boolean(result.data.user.must_change_password);
+
+    // Do not save a temporary credential in the browser password manager.
+    if (!requiresPasswordChange && window.PasswordCredential && navigator.credentials?.store) {
       try {
         await navigator.credentials.store(new PasswordCredential({
           id: email,
@@ -75,7 +77,7 @@ form.addEventListener("submit", async event => {
       }
     }
 
-    location.href = session.path;
+    location.href = requiresPasswordChange ? session.changePath : session.path;
   } catch (error) {
     errorBox.textContent = error.message || "Unable to sign in.";
     errorBox.hidden = false;
