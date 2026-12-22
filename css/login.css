@@ -22,3 +22,117 @@
   font-size: .74rem;
   line-height: 1.4;
 }
+
+@media (max-width: 560px) {
+  body {
+    min-height: 100svh;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(20, 121, 218, .13), transparent 35%),
+      linear-gradient(180deg, #eef4fb 0%, #f7f9fc 48%, #fff 100%);
+  }
+
+  .login-layout {
+    min-height: 100svh;
+    background: transparent;
+  }
+
+  .form-panel {
+    min-height: 100svh;
+    align-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .login-card {
+    max-width: 440px;
+    padding: clamp(24px, 7vw, 34px) clamp(20px, 6vw, 30px);
+    border: 1px solid rgba(214, 224, 236, .9);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, .97);
+    box-shadow: 0 20px 55px rgba(16, 35, 63, .1);
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    padding: 8px 12px;
+    margin-bottom: 30px;
+    border-radius: 12px;
+    background: linear-gradient(125deg, #075bc7 0%, #073f91 48%, #082b5d 100%);
+    box-shadow: 0 7px 18px rgba(7, 63, 145, .2);
+    outline: 1px solid rgba(39, 174, 255, .22);
+  }
+
+  .mobile-brand img {
+    display: block;
+    width: 190px;
+    max-width: min(52vw, 190px);
+    max-height: 62px;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .eyebrow {
+    display: inline-block;
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: #edf6ff;
+    color: #1268bd;
+    font-size: .66rem;
+  }
+
+  .login-card h2 {
+    margin-top: 15px;
+    font-size: clamp(2rem, 9vw, 2.35rem);
+  }
+
+  .intro {
+    margin-bottom: 24px;
+    font-size: .96rem;
+  }
+
+  .login-card form {
+    gap: 9px;
+  }
+
+  .login-card label:not(.remember-email) {
+    margin-top: 9px;
+    font-size: .88rem;
+  }
+
+  .login-card input:not([type="checkbox"]) {
+    min-height: 52px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .login-card .remember-email {
+    min-height: 42px;
+    font-size: .84rem;
+  }
+
+  .login-card button {
+    min-height: 54px;
+    margin-top: 9px;
+    padding: 0 17px;
+    border-radius: 12px;
+    box-shadow: 0 8px 18px rgba(20, 121, 218, .2);
+  }
+
+  .login-error {
+    font-size: .84rem;
+    line-height: 1.5;
+  }
+
+  .security-note {
+    margin-top: 20px;
+    font-size: .78rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .form-panel { padding-right: 12px; padding-left: 12px; }
+  .login-card { padding-right: 18px; padding-left: 18px; }
+  .mobile-brand { margin-bottom: 24px; }
+}
