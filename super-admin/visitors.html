@@ -1,69 +1,15 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <title>SOPro | Visitor Activity</title>
-    <link rel="stylesheet" href="css/super-admin.css?v=20261124-1">
-    <link rel="stylesheet" href="css/visitors.css?v=3">
-    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <meta http-equiv="refresh" content="0;url=dashboard.html#visitorActivity">
+    <title>Visitor Activity | SOPro</title>
+    <link rel="canonical" href="dashboard.html#visitorActivity">
 </head>
-
 <body>
-    <div class="layout">
-        <aside class="sidebar">
-            <div class="brand">
-                <div class="mark">S</div>
-                <div><strong>SOPro</strong><span>System Solutions</span></div>
-            </div>
-            <nav>
-                <a href="dashboard.html">⌂ <span>Dashboard</span></a>
-                <a href="quotation-approval.html">✓ <span>Enquiry</span></a>
-                <a href="projects.html?status=active">◷ <span>Pending Jobs</span></a>
-                <a href="work-calendar.html">🗓 <span>Work Calendar</span></a>
-                <a href="projects.html">▤ <span>Projects</span></a>
-                <a class="active" href="visitors.html" aria-current="page">👥 <span>Visitors</span></a>
-                <a href="accounts.html">⚙ <span>Accounts</span></a>
-            </nav>
-            <div class="profile">
-                <div class="avatar">S</div>
-                <div><strong id="adminName">Super Admin</strong><span>Monitoring &amp; Accounts</span></div>
-                <button id="logoutButton" type="button" aria-label="Logout">⎋</button>
-            </div>
-        </aside>
-        <main class="main">
-            <header class="topbar">
-                <div><small>SUPER ADMINISTRATION</small><h1>Visitor Intelligence</h1></div>
-            </header>
-            <div class="traffic">
-                <section aria-labelledby="traffic-title" class="traffic-head">
-                    <div><small>PUBLIC CUSTOMER PORTAL</small><h2 id="traffic-title">Website visits</h2>
-                        <p>See how many visits the website receives by day, week, month or year.</p></div>
-                    <div class="head-actions"><button id="refresh" type="button">↻ Refresh</button></div>
-                </section>
-                <section class="traffic-panel">
-                    <div class="report-heading">
-                        <div><small>VISIT COUNT</small><h2 id="periodLabel">Today</h2></div>
-                        <fieldset id="period" aria-label="Reporting period">
-                            <label><input type="radio" name="period" value="today" checked><span>Today</span></label>
-                            <label><input type="radio" name="period" value="week"><span>Week</span></label>
-                            <label><input type="radio" name="period" value="month"><span>Month</span></label>
-                            <label><input type="radio" name="period" value="year"><span>Year</span></label>
-                        </fieldset>
-                    </div>
-                    <div class="report-totals">
-                        <div>Visits in selected period<strong id="visitorTotal">—</strong></div>
-                    </div>
-                    <div class="report-heading"><h3 id="breakdown">Visits by day</h3><small>Malaysia time · UTC+8</small></div>
-                    <div class="chart-wrap"><canvas id="trafficChart" aria-label="Website visits trend chart"></canvas></div>
-                    <p id="notice" role="status">Loading visitor counts…</p>
-                    <div class="table-scroll"><table aria-label="Website visits"><thead><tr><th scope="col" id="unit">Day</th><th scope="col">Visits</th></tr></thead><tbody id="days"></tbody></table></div>
-                    <p class="traffic-note">A browser is counted once per day. For week, month and year totals, a repeat visitor on another day is counted again for that day.</p>
-                </section>
-            </div>
-        </main>
-    </div>
-    <script src="js/session-timeout.js"></script><script src="js/visitor-period.js"></script><script src="js/visitors.js?v=7"></script>
-</body></html>
+    <p>Visitor activity has moved to the <a href="dashboard.html#visitorActivity">Super Admin dashboard</a>.</p>
+    <script>location.replace("dashboard.html#visitorActivity");</script>
+</body>
+</html>

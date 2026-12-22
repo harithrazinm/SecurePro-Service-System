@@ -23,6 +23,7 @@
         rel="stylesheet"
         href="css/super-admin.css?v=20261124-1"
     >
+    <link rel="stylesheet" href="css/visitors.css?v=20261222-1">
 
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 </head>
@@ -97,7 +98,6 @@
 
                 <a href="projects.html">▤ <span>Projects</span></a>
 
-                <a href="visitors.html">👥 <span>Visitors</span></a>
                 <a href="accounts.html">⚙ <span>Accounts</span></a>
             </nav>
 
@@ -288,6 +288,37 @@
                     </div>
                 </section>
 
+                <section class="traffic dashboard-visitor-activity" id="visitorActivity" aria-labelledby="traffic-title">
+                    <div class="visitor-simple-card">
+                        <div class="visitor-simple-heading">
+                            <div class="visitor-title-copy">
+                                <span class="visitor-kicker"><span aria-hidden="true"></span> VISITOR TRACKING</span>
+                                <h2 id="traffic-title">Website visits</h2>
+                                <p>See how many visits the site received during a selected period.</p>
+                            </div>
+                            <fieldset id="period" aria-label="Filter website visits">
+                                <label><input type="radio" name="period" value="today" checked><span>Today</span></label>
+                                <label><input type="radio" name="period" value="week"><span>Week</span></label>
+                                <label><input type="radio" name="period" value="month"><span>Month</span></label>
+                                <label><input type="radio" name="period" value="year"><span>Year</span></label>
+                            </fieldset>
+                        </div>
+                        <div class="visitor-simple-total">
+                            <div class="visitor-total-copy">
+                                <span class="visitor-total-period" id="periodLabel">Today</span>
+                                <div class="visitor-total-number"><strong id="visitorTotal">—</strong><span>visits recorded</span></div>
+                            </div>
+                            <div class="visitor-total-icon" aria-hidden="true">
+                                <svg viewBox="0 0 48 48" fill="none">
+                                    <circle cx="24" cy="24" r="23" fill="currentColor" fill-opacity=".1" />
+                                    <path d="M18.2 21.5a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm11.7-1.8a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM10.5 32.7c0-4.3 3.5-7.8 7.8-7.8h1.1c4.3 0 7.8 3.5 7.8 7.8v1.1h-16.7v-1.1Zm18.8-7.1c4.6 0 8.2 3.2 8.2 7.1v1.1h-6.4v-1.1c0-2.9-1.2-5.5-3.2-7.3.5.1.9.2 1.4.2Z" fill="currentColor" />
+                                </svg>
+                            </div>
+                        </div>
+                        <p id="notice" class="visitor-simple-notice" role="status" hidden></p>
+                    </div>
+                </section>
+
                 <!-- =====================================
                      CALENDAR + UPCOMING JOBS
                 ====================================== -->
@@ -442,6 +473,7 @@
     <script src="../js/request-overdue.js"></script>
     <script src="js/dashboard.js?v=20261217-2"></script>
     <script src="js/dashboard-schedule.js?v=20260924-1"></script>
+    <script src="js/visitors.js?v=8"></script>
     <script src="js/session-timeout.js"></script>
     <script type="module" src="js/push-notifications.js?v=20261117-1"></script>
 
