@@ -210,6 +210,12 @@ async function getAssignedRequests(req, res) {
 
                     sr.scheduled_time,
 
+                    sr.estimated_duration_value,
+
+                    sr.estimated_duration_unit,
+
+                    DATE_FORMAT(sr.estimated_completion_date, '%Y-%m-%d') AS estimated_completion_date,
+
                     CASE
                         WHEN sr.technician_id IS NOT NULL
                         THEN sr.updated_at
@@ -338,6 +344,12 @@ async function getAssignedRequestById(req, res) {
                     sr.scheduled_date,
 
                     sr.scheduled_time,
+
+                    sr.estimated_duration_value,
+
+                    sr.estimated_duration_unit,
+
+                    DATE_FORMAT(sr.estimated_completion_date, '%Y-%m-%d') AS estimated_completion_date,
 
                     CASE
                         WHEN sr.technician_id IS NOT NULL

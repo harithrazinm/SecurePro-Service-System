@@ -339,6 +339,54 @@ textarea {
     font-size: 13px;
 }
 
+.reschedule-request-card[hidden] { display: none; }
+.reschedule-request-card .section-number { font-size: 20px; }
+.reschedule-request-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 18px;
+}
+.reschedule-request-form label {
+    display: grid;
+    gap: 7px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+}
+.reschedule-request-form input,
+.reschedule-request-form textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 12px;
+    border: 1px solid #d7e0e9;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+}
+.reschedule-request-form textarea { min-height: 90px; resize: vertical; }
+.reschedule-request-form input:focus,
+.reschedule-request-form textarea:focus { outline: 3px solid rgba(21, 118, 210, .15); border-color: #1576d2; }
+.reschedule-reason-field { grid-column: 1 / -1; }
+.reschedule-request-form .primary-button { justify-self: start; }
+.optional-label { color: var(--muted); font-size: 11px; font-weight: 500; }
+.reschedule-request-status {
+    display: grid;
+    gap: 4px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1e40af;
+    font-size: 13px;
+}
+.reschedule-request-status[hidden] { display: none; }
+.reschedule-request-status.is-approved { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.reschedule-request-status.is-rejected,
+.reschedule-request-status.is-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
 /* =========================================================
    CARDS
 ========================================================= */
@@ -1818,6 +1866,10 @@ textarea {
             1fr;
 
     }
+
+    .reschedule-request-form { grid-template-columns: 1fr; }
+    .reschedule-reason-field { grid-column: auto; }
+    .reschedule-request-form .primary-button { width: 100%; }
 
 
     .customer-grid {

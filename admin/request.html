@@ -1225,6 +1225,58 @@
 
                             </div>
 
+
+                            <!-- ESTIMATED COMPLETION -->
+
+                            <div class="technician-select-wrapper">
+
+                                <label for="estimatedDuration"
+                                       class="form-label">
+
+                                    Estimated Time to Complete
+                                    <span class="required">*</span>
+
+                                </label>
+
+                                <select id="estimatedDuration"
+                                        class="technician-select">
+                                    <option value="">Select an estimated duration</option>
+                                    <option value="2:day">2 days</option>
+                                    <option value="3:day">3 days</option>
+                                    <option value="1:week">1 week</option>
+                                    <option value="2:week">2 weeks</option>
+                                    <option value="1:month">1 month</option>
+                                    <option value="3:month">3 months</option>
+                                    <option value="custom">Other (enter days)</option>
+                                </select>
+
+                                <div id="customEstimatedDurationGroup" hidden>
+                                    <label for="customEstimatedDuration" class="form-label">
+                                        Number of days
+                                    </label>
+                                    <input type="number"
+                                           id="customEstimatedDuration"
+                                           class="technician-input"
+                                           min="1"
+                                           max="365"
+                                           step="1"
+                                           inputmode="numeric"
+                                           placeholder="Enter 1–365 days">
+                                </div>
+
+                                <small class="form-help">
+                                    The estimate starts from the scheduled service date.
+                                </small>
+
+                            </div>
+
+
+                            <div class="technician-current estimated-completion-preview" aria-live="polite">
+                                <span class="field-label">Estimated Completion Date</span>
+                                <strong id="estimatedCompletionDateDisplay">Choose a date and duration</strong>
+                                <small id="estimatedDurationSummary">The date will be calculated automatically.</small>
+                            </div>
+
                         </div>
 
 
@@ -1345,7 +1397,7 @@
 <script src="../technician/js/services.js?v=20261019-3"></script>
 
 <!-- Then load Admin request details -->
-<script src="js/request.js?v=20261119-1"></script>
+<script src="js/request.js?v=20261222-1"></script>
 <script src="js/session-timeout.js?v=20261019-3"></script>
 
 </body>

@@ -24,6 +24,10 @@ const {
     saveSubscription: savePushSubscription,
     removeSubscription: removePushSubscription
 } = require("../controllers/adminPushController");
+const {
+    getAdminRescheduleRequests,
+    reviewTechnicianRescheduleRequest
+} = require("../controllers/technicianRescheduleController");
 
 const requireAdmin =
     authMiddleware.requireAdmin;
@@ -87,6 +91,16 @@ router.delete(
 router.get(
     "/job-pending",
     getJobPendingRequests
+);
+
+router.get(
+    "/technician-reschedule-requests",
+    getAdminRescheduleRequests
+);
+
+router.post(
+    "/technician-reschedule-requests/:id/review",
+    reviewTechnicianRescheduleRequest
 );
 
 router.get(

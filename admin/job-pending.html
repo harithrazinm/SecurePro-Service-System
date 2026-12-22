@@ -122,6 +122,20 @@
                         </button>
                     </div>
                 </section>
+                <section class="technician-reschedule-section" aria-labelledby="technicianRescheduleTitle">
+                    <div class="section-heading">
+                        <div>
+                            <span class="eyebrow">TECHNICIAN REQUESTS</span>
+                            <h2 id="technicianRescheduleTitle">Reschedule requests</h2>
+                            <p>Review technician-proposed appointment changes. The schedule is updated only after approval.</p>
+                        </div>
+                        <span id="technicianRescheduleCount" class="request-total">Loading…</span>
+                    </div>
+                    <div id="technicianRescheduleError" class="dashboard-error" hidden></div>
+                    <div id="technicianRescheduleList" class="technician-reschedule-list">
+                        <div class="reschedule-empty">Loading reschedule requests…</div>
+                    </div>
+                </section>
                 <section class="calendar-page" id="scheduleCalendar" aria-labelledby="scheduleCalendarTitle">
                     <header class="calendar-header">
                         <div>
@@ -226,6 +240,24 @@
                 <label>Technician<select id="modalTechnicianSelect"><option value="">Select Technician</option></select></label>
                 <label>Date<input type="date" id="modalDate"></label>
                 <label>Time<input type="time" id="modalTime"><small id="timeAvailability" class="time-availability" aria-live="polite"></small></label>
+                <label>Estimated Time to Complete
+                    <select id="modalEstimatedDuration">
+                        <option value="">Select an estimate</option>
+                        <option value="2:day">2 days</option>
+                        <option value="3:day">3 days</option>
+                        <option value="1:week">1 week</option>
+                        <option value="2:week">2 weeks</option>
+                        <option value="1:month">1 month</option>
+                        <option value="3:month">3 months</option>
+                        <option value="custom">Other (enter days)</option>
+                    </select>
+                    <input type="number" id="modalCustomEstimatedDuration" min="1" max="365" step="1" inputmode="numeric" placeholder="Enter 1–365 days" hidden>
+                    <small>Starts from the scheduled service date.</small>
+                </label>
+                <div class="modal-estimate-preview" aria-live="polite">
+                    <span>Estimated Completion Date</span>
+                    <strong id="modalEstimatedCompletionDate">Choose a date and duration</strong>
+                </div>
                 <label class="full-width">Reason<textarea id="modalReason" rows="3" placeholder="Why is this job being rescheduled?"></textarea></label>
             </div>
             <div id="modalMessage" class="modal-message" hidden></div>
@@ -236,8 +268,8 @@
         </div>
     </div>
     <script src="../js/request-overdue.js"></script>
-    <script src="js/job-pending.js?v=20261217-1"></script>
-    <script src="js/work-calendar.js?v=20261217-1"></script>
+    <script src="js/job-pending.js?v=20261222-2"></script>
+    <script src="js/work-calendar.js?v=20261222-1"></script>
     <script src="js/session-timeout.js"></script>
 </body>
 

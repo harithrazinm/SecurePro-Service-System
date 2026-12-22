@@ -113,6 +113,10 @@ function handleAuthError(error) {
             "accessToken"
         );
 
+        localStorage.removeItem(
+            "securepro_technician_token"
+        );
+
     } catch (storageError) {
 
         console.warn(
@@ -221,6 +225,17 @@ function formatDate(value) {
         }
     );
 
+}
+
+function formatDateOnly(value) {
+    const raw = String(value || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "Not set";
+    const [year, month, day] = raw.split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("en-MY", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
 }
 
 
@@ -419,6 +434,8 @@ async function loadRequest() {
             requestData
         );
 
+        await loadRescheduleRequests(requestId);
+
 
     } catch (error) {
 
@@ -486,6 +503,23 @@ function renderHeader(data) {
             "#requestStatus"
         );
 
+    const scheduledAppointment = document.querySelector("#scheduledAppointment");
+    const estimatedCompletionDate = document.querySelector("#estimatedCompletionDate");
+    if (scheduledAppointment) {
+        const time = data.scheduled_time ? ` · ${String(data.scheduled_time).slice(0, 5)}` : "";
+        scheduledAppointment.textContent = data.scheduled_date
+            ? `${formatDateOnly(data.scheduled_date)}${time}`
+            : "Not scheduled";
+    }
+    if (estimatedCompletionDate) {
+        estimatedCompletionDate.textContent = formatDateOnly(data.estimated_completion_date);
+    }
+
+    const rescheduleCard = document.querySelector("#rescheduleRequestCard");
+    if (rescheduleCard && !["assigned", "in_progress", "waiting_parts"].includes(String(data.status || "").toLowerCase())) {
+        rescheduleCard.hidden = true;
+    }
+
 
     if (requestCode) {
 
@@ -518,6 +552,77 @@ function renderHeader(data) {
 
     }
 
+}
+
+async function loadRescheduleRequests(requestId) {
+    const statusBox = document.querySelector("#rescheduleRequestStatus");
+    const form = document.querySelector("#rescheduleRequestForm");
+    if (!statusBox || !form) return;
+
+    const dateInput = document.querySelector("#rescheduleRequestedDate");
+    if (dateInput) {
+        const today = new Date();
+        dateInput.min = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    }
+
+    const response = await fetch(`${API_BASE}/technician/requests/${encodeURIComponent(requestId)}/reschedule-requests`, {
+        headers: { Authorization: `Bearer ${getToken()}`, Accept: "application/json" },
+        cache: "no-store"
+    });
+    const result = await parseResponse(response);
+    const rows = Array.isArray(result.data) ? result.data : [];
+    const latest = rows[0];
+    if (!latest) return;
+
+    statusBox.hidden = false;
+    statusBox.className = `reschedule-request-status is-${escapeHtml(latest.review_status || "pending")}`;
+    const requestedTime = latest.requested_time ? ` at ${escapeHtml(latest.requested_time)}` : "";
+    const labels = { pending: "Awaiting Admin review", approved: "Approved", rejected: "Declined" };
+    statusBox.innerHTML = `<strong>${escapeHtml(labels[latest.review_status] || latest.review_status)}</strong><span>Requested ${escapeHtml(formatDateOnly(latest.requested_date))}${requestedTime}${latest.review_remarks ? ` · ${escapeHtml(latest.review_remarks)}` : ""}</span>`;
+    if (latest.review_status === "pending") {
+        form.querySelectorAll("input, textarea, button").forEach(element => { element.disabled = true; });
+        const submit = document.querySelector("#submitRescheduleRequest");
+        if (submit) submit.textContent = "Request Pending Review";
+    }
+}
+
+async function submitRescheduleRequest(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = document.querySelector("#submitRescheduleRequest");
+    const statusBox = document.querySelector("#rescheduleRequestStatus");
+    const requestId = getRequestId();
+    const payload = {
+        requested_date: document.querySelector("#rescheduleRequestedDate")?.value || "",
+        requested_time: document.querySelector("#rescheduleRequestedTime")?.value || "",
+        reason: document.querySelector("#rescheduleReason")?.value.trim() || ""
+    };
+    if (button) { button.disabled = true; button.textContent = "Sending…"; }
+    try {
+        const response = await fetch(`${API_BASE}/technician/requests/${encodeURIComponent(requestId)}/reschedule-requests`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const result = await parseResponse(response);
+        if (statusBox) {
+            statusBox.hidden = false;
+            statusBox.className = "reschedule-request-status is-pending";
+            statusBox.innerHTML = `<strong>Awaiting Admin review</strong><span>${escapeHtml(result.message || "Your request has been sent.")}</span>`;
+        }
+        form.querySelectorAll("input, textarea, button").forEach(element => { element.disabled = true; });
+        if (button) button.textContent = "Request Pending Review";
+    } catch (error) {
+        if (handleAuthError(error)) return;
+        if (statusBox) {
+            statusBox.hidden = false;
+            statusBox.className = "reschedule-request-status is-error";
+            statusBox.textContent = error.message || "Unable to send the request.";
+        } else {
+            window.alert(error.message || "Unable to send the request.");
+        }
+        if (button) { button.disabled = false; button.textContent = "Send Reschedule Request"; }
+    }
 }
 
 
@@ -5089,6 +5194,9 @@ document.addEventListener(
             );
 
         }
+
+        const rescheduleForm = document.querySelector("#rescheduleRequestForm");
+        if (rescheduleForm) rescheduleForm.addEventListener("submit", submitRescheduleRequest);
 
 
         /*

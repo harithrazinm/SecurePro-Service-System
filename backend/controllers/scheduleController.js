@@ -1,5 +1,9 @@
 const crypto = require("crypto");
 const pool = require("../config/db");
+const {
+    normalizeEstimatedDuration,
+    calculateEstimatedCompletionDate
+} = require("../services/estimatedCompletion");
 const { overdueSinceSql } = require("../services/requestOverdue");
 
 function uuid() {
@@ -66,6 +70,9 @@ async function getSchedules(req, res) {
                 sr.technician_id,
                 DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS scheduled_date,
                 TIME_FORMAT(sr.scheduled_time, '%H:%i:%s') AS scheduled_time,
+                sr.estimated_duration_value,
+                sr.estimated_duration_unit,
+                DATE_FORMAT(sr.estimated_completion_date, '%Y-%m-%d') AS estimated_completion_date,
                 sr.admin_notes,
                 DATE_FORMAT(sr.assigned_at, '%Y-%m-%d %H:%i:%s') AS assigned_at,
                 DATE_FORMAT(sr.created_at, '%Y-%m-%d %H:%i:%s') AS created_at,
@@ -223,6 +230,9 @@ async function rescheduleWork(req, res) {
                 ? (req.body.scheduled_time || null)
                 : undefined;
 
+        const estimatedDurationValue = req.body.estimated_duration_value;
+        const estimatedDurationUnit = req.body.estimated_duration_unit;
+
         const reason =
             String(req.body.reason || "").trim();
 
@@ -247,7 +257,9 @@ async function rescheduleWork(req, res) {
                 request_code,
                 status,
                 technician_id,
-                scheduled_date,
+                DATE_FORMAT(scheduled_date, '%Y-%m-%d') AS scheduled_date,
+                estimated_duration_value,
+                estimated_duration_unit,
                 scheduled_time
             FROM service_requests
             WHERE id = ?
@@ -286,6 +298,46 @@ async function rescheduleWork(req, res) {
             scheduledTime !== undefined
                 ? scheduledTime
                 : current.scheduled_time;
+
+        let finalEstimatedDuration;
+        try {
+            finalEstimatedDuration =
+                estimatedDurationValue !== undefined || estimatedDurationUnit !== undefined
+                    ? normalizeEstimatedDuration(
+                        estimatedDurationValue !== undefined
+                            ? estimatedDurationValue
+                            : current.estimated_duration_value,
+                        estimatedDurationUnit !== undefined
+                            ? estimatedDurationUnit
+                            : current.estimated_duration_unit
+                    )
+                    : normalizeEstimatedDuration(
+                        current.estimated_duration_value,
+                        current.estimated_duration_unit
+                    );
+        } catch (error) {
+            return res.status(400).json({
+                success: false,
+                message: error.message || "Choose a valid estimated duration."
+            });
+        }
+
+        if (!newTechnician) finalEstimatedDuration = null;
+
+        if (newTechnician && technicianId !== undefined && !finalEstimatedDuration) {
+            return res.status(400).json({
+                success: false,
+                message: "Estimated completion time is required when assigning a technician."
+            });
+        }
+
+        const estimatedCompletionDate = newTechnician && newDate && finalEstimatedDuration
+            ? calculateEstimatedCompletionDate(
+                newDate,
+                finalEstimatedDuration.value,
+                finalEstimatedDuration.unit
+            )
+            : null;
 
         if (newTechnician && !newDate) {
             return res.status(400).json({
@@ -376,7 +428,9 @@ async function rescheduleWork(req, res) {
         const changed =
             String(current.technician_id || "") !== String(newTechnician || "") ||
             String(current.scheduled_date || "") !== String(newDate || "") ||
-            String(current.scheduled_time || "") !== String(newTime || "");
+            String(current.scheduled_time || "") !== String(newTime || "") ||
+            Number(current.estimated_duration_value || 0) !== Number(finalEstimatedDuration?.value || 0) ||
+            String(current.estimated_duration_unit || "") !== String(finalEstimatedDuration?.unit || "");
 
         if (!changed) {
             return res.status(400).json({
@@ -431,6 +485,9 @@ async function rescheduleWork(req, res) {
                 technician_id = ?,
                 scheduled_date = ?,
                 scheduled_time = ?,
+                estimated_duration_value = ?,
+                estimated_duration_unit = ?,
+                estimated_completion_date = ?,
                 updated_at = NOW()
             WHERE id = ?
             `,
@@ -440,6 +497,9 @@ async function rescheduleWork(req, res) {
                 newTechnician,
                 newDate,
                 newTime,
+                finalEstimatedDuration?.value || null,
+                finalEstimatedDuration?.unit || null,
+                estimatedCompletionDate,
                 requestId
             ]
         );

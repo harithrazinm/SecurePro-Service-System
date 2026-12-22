@@ -501,3 +501,44 @@
         padding: 15px;
     }
 }
+.technician-reschedule-section {
+    margin: 0 0 24px;
+    padding: 22px;
+    border: 1px solid #d9e4f1;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(24, 53, 88, .05);
+}
+.technician-reschedule-section > .section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+.technician-reschedule-section .section-heading h2 { margin: 4px 0 6px; }
+.technician-reschedule-section .section-heading p { margin: 0; color: #687b91; }
+.technician-reschedule-list { display: grid; gap: 12px; }
+.reschedule-empty { padding: 18px; border: 1px dashed #cbd7e5; border-radius: 12px; color: #66788d; background: #f8fafc; }
+.technician-reschedule-card { padding: 16px; border: 1px solid #dbe5f0; border-radius: 14px; background: #fbfdff; }
+.reschedule-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.reschedule-card-heading > div { display: grid; gap: 4px; }
+.reschedule-card-heading > div strong { color: #172b4d; font-size: 16px; }
+.reschedule-card-heading > div span { color: #687b91; font-size: 13px; }
+.reschedule-pending-badge { padding: 6px 10px; border-radius: 999px; color: #925d00; background: #fff4d8; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.reschedule-card-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 15px; }
+.reschedule-card-details > div { display: grid; gap: 4px; padding: 11px 12px; border-radius: 10px; background: #f1f5f9; }
+.reschedule-card-details small { color: #718096; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.reschedule-card-details strong { color: #243b5a; font-size: 13px; }
+.reschedule-request-reason { margin: 13px 0; color: #465a73; font-size: 13px; line-height: 1.5; }
+.reschedule-review-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.reschedule-review-button { min-height: 40px; padding: 9px 13px; border: 1px solid transparent; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.reschedule-review-button:disabled { opacity: .6; cursor: wait; }
+.reschedule-review-button.approve { color: #fff; background: #1769d2; }
+.reschedule-review-button.reject { color: #a52b32; border-color: #f0c5c7; background: #fff; }
+@media (max-width: 700px) {
+    .technician-reschedule-section { padding: 16px; }
+    .technician-reschedule-section > .section-heading { flex-direction: column; }
+    .reschedule-card-details { grid-template-columns: 1fr; }
+    .reschedule-review-actions { display: grid; grid-template-columns: 1fr; }
+}

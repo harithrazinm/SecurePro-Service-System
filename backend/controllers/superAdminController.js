@@ -490,6 +490,12 @@ async function getProjects(req, res) {
 
                 sr.status,
 
+                DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS scheduled_date,
+                TIME_FORMAT(sr.scheduled_time, '%H:%i') AS scheduled_time,
+                sr.estimated_duration_value,
+                sr.estimated_duration_unit,
+                DATE_FORMAT(sr.estimated_completion_date, '%Y-%m-%d') AS estimated_completion_date,
+
                 ${overdueSinceSql},
 
                 sr.technician_id,
@@ -698,6 +704,9 @@ async function getProjectById(req, res) {
 
                 DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS project_scheduled_date,
                 TIME_FORMAT(sr.scheduled_time, '%H:%i:%s') AS project_scheduled_time,
+                sr.estimated_duration_value,
+                sr.estimated_duration_unit,
+                DATE_FORMAT(sr.estimated_completion_date, '%Y-%m-%d') AS project_estimated_completion_date,
                 DATE_FORMAT(sr.assigned_at, '%Y-%m-%d %H:%i:%s') AS project_assigned_at,
                 DATE_FORMAT(sr.admin_notes_updated_at, '%Y-%m-%d %H:%i:%s') AS project_admin_notes_updated_at,
                 DATE_FORMAT(sr.created_at, '%Y-%m-%d %H:%i:%s') AS project_created_at,
@@ -798,6 +807,7 @@ async function getProjectById(req, res) {
 
         project.scheduled_date = project.project_scheduled_date;
         project.scheduled_time = project.project_scheduled_time;
+        project.estimated_completion_date = project.project_estimated_completion_date;
         project.assigned_at = project.project_assigned_at;
         project.admin_notes_updated_at = project.project_admin_notes_updated_at;
         project.created_at = project.project_created_at;
@@ -805,6 +815,7 @@ async function getProjectById(req, res) {
         project.completed_at = project.project_completed_at;
         delete project.project_scheduled_date;
         delete project.project_scheduled_time;
+        delete project.project_estimated_completion_date;
         delete project.project_assigned_at;
         delete project.project_admin_notes_updated_at;
         delete project.project_created_at;

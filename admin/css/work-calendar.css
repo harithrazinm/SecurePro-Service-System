@@ -687,6 +687,35 @@ textarea:focus-visible {
 
 .full-width { grid-column: 1 / -1; }
 
+.modal-estimate-preview {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    min-height: 72px;
+    padding: 12px 14px;
+    border: 1px solid #cddcf4;
+    border-radius: var(--sp-radius-sm);
+    background: linear-gradient(135deg, #f4f8ff, #fff);
+}
+
+.modal-estimate-preview span {
+    color: var(--sp-text-muted);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.modal-estimate-preview strong {
+    color: #2454a6;
+    font-size: 14px;
+}
+
+#modalCustomEstimatedDuration[hidden] {
+    display: none;
+}
+
 .modal-actions {
     display: flex;
     justify-content: flex-end;

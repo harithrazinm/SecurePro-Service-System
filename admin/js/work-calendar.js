@@ -454,6 +454,77 @@ function updateTimeAvailability() {
     updateSaveButtonState();
 }
 
+function getModalEstimatedDuration() {
+    const select = document.querySelector("#modalEstimatedDuration");
+    if (!select?.value) return null;
+
+    if (select.value === "custom") {
+        const value = Number(document.querySelector("#modalCustomEstimatedDuration")?.value);
+        return Number.isInteger(value) && value >= 1 && value <= 365
+            ? { value, unit: "day" }
+            : null;
+    }
+
+    const [rawValue, unit] = select.value.split(":");
+    const value = Number(rawValue);
+    return Number.isInteger(value) && value > 0 && ["day", "week", "month"].includes(unit)
+        ? { value, unit }
+        : null;
+}
+
+function getModalEstimatedCompletionDate(startDate, duration) {
+    const match = String(startDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match || !duration) return "";
+
+    const year = Number(match[1]);
+    const monthIndex = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    let date;
+
+    if (duration.unit === "month") {
+        const targetMonth = new Date(Date.UTC(year, monthIndex + duration.value, 1));
+        const targetLastDay = new Date(Date.UTC(
+            targetMonth.getUTCFullYear(),
+            targetMonth.getUTCMonth() + 1,
+            0
+        )).getUTCDate();
+        date = new Date(Date.UTC(
+            targetMonth.getUTCFullYear(),
+            targetMonth.getUTCMonth(),
+            Math.min(day, targetLastDay)
+        ));
+    } else {
+        date = new Date(Date.UTC(year, monthIndex, day));
+        date.setUTCDate(date.getUTCDate() + duration.value * (duration.unit === "week" ? 7 : 1));
+    }
+
+    return date.toISOString().slice(0, 10);
+}
+
+function updateModalEstimatedCompletionPreview() {
+    const output = document.querySelector("#modalEstimatedCompletionDate");
+    const date = document.querySelector("#modalDate")?.value || "";
+    const select = document.querySelector("#modalEstimatedDuration");
+    const customInput = document.querySelector("#modalCustomEstimatedDuration");
+    const duration = getModalEstimatedDuration();
+
+    if (customInput) customInput.hidden = select?.value !== "custom";
+    if (!output) return;
+
+    if (!date || !duration) {
+        output.textContent = !date ? "Choose a scheduled date and duration" : "Choose an estimated duration";
+        return;
+    }
+
+    const targetDate = getModalEstimatedCompletionDate(date, duration);
+    output.textContent = new Date(`${targetDate}T00:00:00Z`).toLocaleDateString("en-MY", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC"
+    });
+}
+
 function openJobModal(job) {
     selectedJob = job;
 
@@ -492,6 +563,28 @@ function openJobModal(job) {
             ? String(job.scheduled_time).slice(0, 5)
             : "";
 
+    const estimatedDuration = document.querySelector("#modalEstimatedDuration");
+    const customEstimatedDuration = document.querySelector("#modalCustomEstimatedDuration");
+    const savedDurationValue = Number(job.estimated_duration_value || 0);
+    const savedDurationUnit = String(job.estimated_duration_unit || "").toLowerCase();
+    const savedDurationOption = savedDurationValue && savedDurationUnit
+        ? `${savedDurationValue}:${savedDurationUnit}`
+        : "";
+
+    if (estimatedDuration) {
+        if (Array.from(estimatedDuration.options).some(option => option.value === savedDurationOption)) {
+            estimatedDuration.value = savedDurationOption;
+            if (customEstimatedDuration) customEstimatedDuration.value = "";
+        } else if (savedDurationValue && savedDurationUnit) {
+            estimatedDuration.value = "custom";
+            if (customEstimatedDuration) customEstimatedDuration.value = savedDurationValue;
+        } else {
+            estimatedDuration.value = "";
+            if (customEstimatedDuration) customEstimatedDuration.value = "";
+        }
+    }
+    updateModalEstimatedCompletionPreview();
+
     document.querySelector("#modalReason").value = "";
     updateTimeAvailability();
 
@@ -518,6 +611,9 @@ async function saveReschedule() {
     const time =
         document.querySelector("#modalTime").value || null;
 
+    const estimateSelect = document.querySelector("#modalEstimatedDuration");
+    const estimatedDuration = getModalEstimatedDuration();
+
     const reason =
         document.querySelector("#modalReason").value.trim();
 
@@ -525,6 +621,18 @@ async function saveReschedule() {
         alert(
             "Scheduled date is required when assigning a technician."
         );
+        return;
+    }
+
+    if (technicianId && estimateSelect?.value === "custom" && !estimatedDuration) {
+        alert("Enter an estimated duration between 1 and 365 days.");
+        document.querySelector("#modalCustomEstimatedDuration")?.focus();
+        return;
+    }
+
+    if (technicianId && !estimatedDuration) {
+        alert("Select an estimated completion time before assigning the technician.");
+        estimateSelect?.focus();
         return;
     }
 
@@ -565,6 +673,8 @@ async function saveReschedule() {
                         technician_id: technicianId,
                         scheduled_date: date,
                         scheduled_time: time,
+                        estimated_duration_value: technicianId ? estimatedDuration.value : null,
+                        estimated_duration_unit: technicianId ? estimatedDuration.unit : null,
                         reason
                     })
                 }
@@ -646,6 +756,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     ["#modalTechnicianSelect", "#modalDate", "#modalTime"].forEach(selector => {
         document.querySelector(selector)?.addEventListener("change", updateTimeAvailability);
         document.querySelector(selector)?.addEventListener("input", updateTimeAvailability);
+    });
+
+    ["#modalDate", "#modalEstimatedDuration", "#modalCustomEstimatedDuration"].forEach(selector => {
+        document.querySelector(selector)?.addEventListener("change", updateModalEstimatedCompletionPreview);
+        document.querySelector(selector)?.addEventListener("input", updateModalEstimatedCompletionPreview);
     });
 
     document

@@ -18,6 +18,10 @@ const {
     getAssignedRequestById,
     submitWorkReport
 } = require("../controllers/technicianController");
+const {
+    createTechnicianRescheduleRequest,
+    getTechnicianRescheduleRequests
+} = require("../controllers/technicianRescheduleController");
 
 
 const authMiddleware =
@@ -178,6 +182,16 @@ router.get(
 
     getAssignedRequests
 
+);
+
+router.get(
+    "/requests/:id/reschedule-requests",
+    getTechnicianRescheduleRequests
+);
+
+router.post(
+    "/requests/:id/reschedule-requests",
+    createTechnicianRescheduleRequest
 );
 
 

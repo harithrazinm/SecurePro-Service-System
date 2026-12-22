@@ -32,6 +32,13 @@ function formatDate(value) {
     return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" });
 }
 
+function formatScheduleDay(value) {
+    const raw = String(value || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "—";
+    const [year, month, day] = raw.split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" });
+}
+
 function getOverdueInfo(job, now = Date.now()) {
     return SoproOverdue.get(job, now);
 }
@@ -102,6 +109,81 @@ async function loadJobs() {
         tableBody.innerHTML = '<tr><td colspan="5" class="table-empty">Unable to load jobs.</td></tr>';
     }
 }
+
+async function loadTechnicianRescheduleRequests() {
+    const list = document.querySelector("#technicianRescheduleList");
+    const count = document.querySelector("#technicianRescheduleCount");
+    const error = document.querySelector("#technicianRescheduleError");
+    if (!list) return;
+    try {
+        const response = await fetch(`${API_BASE}/admin/technician-reschedule-requests`, {
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+            cache: "no-store"
+        });
+        const result = await response.json();
+        if (response.status === 401 || response.status === 403) {
+            localStorage.removeItem("securepro_admin_token");
+            localStorage.removeItem("securepro_admin_user");
+            window.location.href = "login.html";
+            return;
+        }
+        if (!response.ok || !result.success) throw new Error(result.message || "Unable to load reschedule requests.");
+        const rows = Array.isArray(result.data) ? result.data : [];
+        if (count) count.textContent = `${rows.length} pending`;
+        if (error) error.hidden = true;
+        if (!rows.length) {
+            list.innerHTML = '<div class="reschedule-empty">No technician reschedule requests are waiting for review.</div>';
+            return;
+        }
+        list.innerHTML = rows.map(row => {
+            const newTime = row.requested_time ? ` · ${escapeHtml(row.requested_time)}` : " · Time not set";
+            const currentTime = row.current_scheduled_time ? ` · ${escapeHtml(String(row.current_scheduled_time).slice(0, 5))}` : " · Time not set";
+            return `<article class="technician-reschedule-card">
+                <div class="reschedule-card-heading"><div><strong>${escapeHtml(row.request_code || "Service request")}</strong><span>${escapeHtml(row.customer_name || "Customer")} · ${escapeHtml(row.service_name || "Service")}</span></div><span class="reschedule-pending-badge">Pending review</span></div>
+                <div class="reschedule-card-details">
+                    <div><small>Technician</small><strong>${escapeHtml(row.technician_name || "Technician")}</strong></div>
+                    <div><small>Current appointment</small><strong>${escapeHtml(formatScheduleDay(row.current_scheduled_date))}${currentTime}</strong></div>
+                    <div><small>Requested appointment</small><strong>${escapeHtml(formatScheduleDay(row.requested_date))}${newTime}</strong></div>
+                </div>
+                <p class="reschedule-request-reason"><strong>Reason:</strong> ${escapeHtml(row.reason)}</p>
+                <div class="reschedule-review-actions"><button type="button" class="reschedule-review-button approve" data-reschedule-review="approve" data-review-id="${escapeHtml(row.id)}">Approve & update schedule</button><button type="button" class="reschedule-review-button reject" data-reschedule-review="reject" data-review-id="${escapeHtml(row.id)}">Reject</button></div>
+            </article>`;
+        }).join("");
+    } catch (requestError) {
+        if (count) count.textContent = "Unavailable";
+        if (error) { error.textContent = requestError.message; error.hidden = false; }
+        list.innerHTML = '<div class="reschedule-empty">Unable to load technician reschedule requests.</div>';
+    }
+}
+
+document.querySelector("#technicianRescheduleList")?.addEventListener("click", async event => {
+    const button = event.target.closest("[data-reschedule-review]");
+    if (!button) return;
+    const decision = button.dataset.rescheduleReview;
+    const actionText = decision === "approve" ? "approve and update the current schedule" : "reject";
+    if (!window.confirm(`Are you sure you want to ${actionText} this reschedule request?`)) return;
+    const remarks = window.prompt(decision === "reject" ? "Reason for rejecting this request:" : "Optional review note for the technician:", "");
+    if (remarks === null) return;
+    if (decision === "reject" && !remarks.trim()) {
+        window.alert("Please enter a short reason so the technician knows why the request was declined.");
+        return;
+    }
+    button.disabled = true;
+    try {
+        const response = await fetch(`${API_BASE}/admin/technician-reschedule-requests/${encodeURIComponent(button.dataset.reviewId)}/review`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ decision, remarks: remarks.trim() })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || "Unable to review this request.");
+        await Promise.all([loadTechnicianRescheduleRequests(), loadJobs()]);
+        document.querySelector("#refreshCalendar")?.click();
+    } catch (reviewError) {
+        window.alert(reviewError.message || "Unable to review this request.");
+        button.disabled = false;
+    }
+});
 
 function renderJobs(jobs) {
 
@@ -291,6 +373,8 @@ function renderJobs(jobs) {
                                     : ""
                             }
 
+                            ${job.estimated_completion_date ? `<span class="request-date">Est. completion: ${escapeHtml(formatScheduleDay(job.estimated_completion_date))}</span>` : ""}
+
                         </td>
 
 
@@ -319,6 +403,7 @@ let latestJobs = [];
 const originalRender = renderJobs;
 renderJobs = jobs => { latestJobs = jobs; originalRender(jobs); };
 document.querySelector("#refreshButton").addEventListener("click", loadJobs);
+document.querySelector("#refreshButton").addEventListener("click", loadTechnicianRescheduleRequests);
 searchInput.addEventListener("input", () => originalRender(latestJobs));
 document.querySelector("#logoutButton").addEventListener("click", () => {
     localStorage.removeItem("securepro_admin_token");
@@ -326,3 +411,4 @@ document.querySelector("#logoutButton").addEventListener("click", () => {
     window.location.href = "login.html";
 });
 loadJobs();
+loadTechnicianRescheduleRequests();

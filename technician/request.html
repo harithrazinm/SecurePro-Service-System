@@ -22,7 +22,7 @@
 
     <link
         rel="stylesheet"
-        href="css/request.css?v=20261206-3"
+        href="css/request.css?v=20261222-1"
     >
   
 
@@ -133,6 +133,42 @@
 
             </div>
 
+            <div>
+                <span class="label">Scheduled Appointment</span>
+                <strong id="scheduledAppointment">Not scheduled</strong>
+            </div>
+
+            <div>
+                <span class="label">Estimated Completion</span>
+                <strong id="estimatedCompletionDate">Not set</strong>
+            </div>
+
+        </section>
+
+        <section class="detail-card reschedule-request-card" id="rescheduleRequestCard">
+            <div class="section-heading">
+                <div class="section-number">↻</div>
+                <div>
+                    <h2>Request a Schedule Change</h2>
+                    <p>Suggest a new date or time. The current schedule stays in place until Admin reviews your request.</p>
+                </div>
+            </div>
+            <div id="rescheduleRequestStatus" class="reschedule-request-status" aria-live="polite" hidden></div>
+            <form id="rescheduleRequestForm" class="reschedule-request-form">
+                <label>
+                    New date
+                    <input type="date" id="rescheduleRequestedDate" name="requested_date" required>
+                </label>
+                <label>
+                    New time <span class="optional-label">(optional)</span>
+                    <input type="time" id="rescheduleRequestedTime" name="requested_time">
+                </label>
+                <label class="reschedule-reason-field">
+                    Reason for the request
+                    <textarea id="rescheduleReason" name="reason" rows="3" maxlength="1000" required placeholder="Briefly explain why the current appointment needs to change."></textarea>
+                </label>
+                <button type="submit" id="submitRescheduleRequest" class="primary-button">Send Reschedule Request</button>
+            </form>
         </section>
 
 
@@ -677,7 +713,7 @@
 
 
 <script src="js/services.js?v=20260922-1"></script>
-<script src="js/request.js?v=20261217-2"></script>
+<script src="js/request.js?v=20261222-1"></script>
 <script src="js/session-timeout.js?v=20260922-1"></script>
 
 </body>

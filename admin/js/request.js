@@ -3424,10 +3424,98 @@ function updateTechnicianDisplay() {
             : selectedOption.textContent;
 }
 
+function getSelectedEstimatedDuration() {
+    const select = $("#estimatedDuration");
+    if (!select?.value) return null;
+
+    if (select.value === "custom") {
+        const value = Number($("#customEstimatedDuration")?.value);
+        return Number.isInteger(value) && value >= 1 && value <= 365
+            ? { value, unit: "day" }
+            : null;
+    }
+
+    const [rawValue, unit] = select.value.split(":");
+    const value = Number(rawValue);
+    return Number.isInteger(value) && value > 0 && ["day", "week", "month"].includes(unit)
+        ? { value, unit }
+        : null;
+}
+
+function calculateEstimatedCompletionDate(startDate, duration) {
+    const match = String(startDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match || !duration) return "";
+
+    const year = Number(match[1]);
+    const monthIndex = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    let date;
+
+    if (duration.unit === "month") {
+        const targetMonth = new Date(Date.UTC(year, monthIndex + duration.value, 1));
+        const targetLastDay = new Date(Date.UTC(
+            targetMonth.getUTCFullYear(),
+            targetMonth.getUTCMonth() + 1,
+            0
+        )).getUTCDate();
+        date = new Date(Date.UTC(
+            targetMonth.getUTCFullYear(),
+            targetMonth.getUTCMonth(),
+            Math.min(day, targetLastDay)
+        ));
+    } else {
+        date = new Date(Date.UTC(year, monthIndex, day));
+        date.setUTCDate(date.getUTCDate() + duration.value * (duration.unit === "week" ? 7 : 1));
+    }
+
+    return date.toISOString().slice(0, 10);
+}
+
+function formatEstimatedCompletionDate(value) {
+    const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return "";
+    return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+        .toLocaleDateString("en-MY", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+function updateEstimatedCompletionPreview() {
+    const scheduledDate = $("#scheduledDate")?.value || "";
+    const durationSelect = $("#estimatedDuration");
+    const customGroup = $("#customEstimatedDurationGroup");
+    const dateDisplay = $("#estimatedCompletionDateDisplay");
+    const durationSummary = $("#estimatedDurationSummary");
+    const duration = getSelectedEstimatedDuration();
+
+    if (customGroup) customGroup.hidden = durationSelect?.value !== "custom";
+    if (!dateDisplay || !durationSummary) return;
+
+    if (!scheduledDate) {
+        dateDisplay.textContent = "Choose a scheduled date";
+        durationSummary.textContent = "The estimate starts from the scheduled service date.";
+        return;
+    }
+
+    if (!duration) {
+        dateDisplay.textContent = "Choose an estimated duration";
+        durationSummary.textContent = "Select a duration to calculate the target date.";
+        return;
+    }
+
+    const estimatedDate = calculateEstimatedCompletionDate(scheduledDate, duration);
+    const unitLabel = duration.unit === "day"
+        ? (duration.value === 1 ? "day" : "days")
+        : (duration.value === 1 ? duration.unit : `${duration.unit}s`);
+
+    dateDisplay.textContent = formatEstimatedCompletionDate(estimatedDate);
+    durationSummary.textContent = `${duration.value} ${unitLabel} after the scheduled date`;
+}
+
 function renderAssignment(data) {
     const technicianSelect = $("#technicianSelect");
     const scheduledDate = $("#scheduledDate");
     const scheduledTime = $("#scheduledTime");
+    const estimatedDuration = $("#estimatedDuration");
+    const customEstimatedDuration = $("#customEstimatedDuration");
     const currentName = $("#currentTechnicianName");
 
     if (!technicianSelect) return;
@@ -3444,8 +3532,28 @@ function renderAssignment(data) {
             : "No technician assigned";
     }
 
-    if (scheduledDate) scheduledDate.value = toDateInputValue(data?.scheduled_date);
-    if (scheduledTime) scheduledTime.value = toTimeInputValue(data?.scheduled_time);
+    if (scheduledDate) scheduledDate.value = toDateInputValue(data?.scheduled_date || data?.schedule?.date);
+    if (scheduledTime) scheduledTime.value = toTimeInputValue(data?.scheduled_time || data?.schedule?.time);
+
+    if (estimatedDuration) {
+        const durationValue = Number(data?.estimated_duration_value || 0);
+        const durationUnit = String(data?.estimated_duration_unit || "").toLowerCase();
+        const savedSelection = durationValue && durationUnit
+            ? `${durationValue}:${durationUnit}`
+            : "";
+
+        if (Array.from(estimatedDuration.options).some(option => option.value === savedSelection)) {
+            estimatedDuration.value = savedSelection;
+        } else if (durationValue && durationUnit) {
+            estimatedDuration.value = "custom";
+            if (customEstimatedDuration) customEstimatedDuration.value = durationValue;
+        } else {
+            estimatedDuration.value = "";
+            if (customEstimatedDuration) customEstimatedDuration.value = "";
+        }
+    }
+
+    updateEstimatedCompletionPreview();
 
     if (techniciansCache) updateTechnicianDisplay();
 }
@@ -3485,6 +3593,7 @@ async function saveTechnicianAssignment() {
     const technicianSelect = $("#technicianSelect");
     const scheduledDate = $("#scheduledDate");
     const scheduledTime = $("#scheduledTime");
+    const estimatedDurationSelect = $("#estimatedDuration");
     const button = $("#saveTechnicianButton");
 
     if (!technicianSelect) return;
@@ -3499,12 +3608,29 @@ async function saveTechnicianAssignment() {
     const technicianId = technicianSelect.value || null;
     const dateValue = scheduledDate?.value || "";
     const timeValue = scheduledTime?.value || "";
+    const estimatedDuration = getSelectedEstimatedDuration();
 
     if (technicianId && !dateValue) {
         alert("Scheduled date is required when assigning a technician.");
         scheduledDate?.focus();
         return;
     }
+
+    if (technicianId && estimatedDurationSelect?.value === "custom" && !estimatedDuration) {
+        alert("Enter an estimated duration between 1 and 365 days.");
+        $("#customEstimatedDuration")?.focus();
+        return;
+    }
+
+    if (technicianId && !estimatedDuration) {
+        alert("Select an estimated completion time before assigning the technician.");
+        estimatedDurationSelect?.focus();
+        return;
+    }
+
+    const estimatedCompletionDate = technicianId
+        ? calculateEstimatedCompletionDate(dateValue, estimatedDuration)
+        : "";
 
     const technicianName = technicianId
         ? (technicianSelect.selectedOptions?.[0]?.textContent || "Selected technician")
@@ -3514,7 +3640,8 @@ async function saveTechnicianAssignment() {
         "Confirm technician assignment?\n\n" +
         `Technician: ${technicianName}\n` +
         `Scheduled Date: ${dateValue || "Not scheduled"}\n` +
-        `Scheduled Time: ${timeValue || "Not specified"}`
+        `Scheduled Time: ${timeValue || "Not specified"}\n` +
+        `Estimated Completion: ${estimatedCompletionDate ? formatEstimatedCompletionDate(estimatedCompletionDate) : "Not set"}`
     );
 
     if (!confirmed) return;
@@ -3559,6 +3686,8 @@ async function saveTechnicianAssignment() {
                     technician_id: technicianId,
                     scheduled_date: dateValue || null,
                     scheduled_time: timeValue || null,
+                    estimated_duration_value: technicianId ? estimatedDuration.value : null,
+                    estimated_duration_unit: technicianId ? estimatedDuration.unit : null,
                     status: nextStatus
                 })
             }
@@ -3742,6 +3871,9 @@ document.addEventListener("DOMContentLoaded", () => {
     $("#uploadPaymentProofButton")?.addEventListener("click", uploadInvoicePaymentProof);
     $("#saveTechnicianButton")?.addEventListener("click", saveTechnicianAssignment);
     $("#technicianSelect")?.addEventListener("change", updateTechnicianDisplay);
+    $("#scheduledDate")?.addEventListener("input", updateEstimatedCompletionPreview);
+    $("#estimatedDuration")?.addEventListener("change", updateEstimatedCompletionPreview);
+    $("#customEstimatedDuration")?.addEventListener("input", updateEstimatedCompletionPreview);
 
     loadRequest();
 });

@@ -1802,6 +1802,29 @@ textarea:focus-visible {
     font-size: 15px;
 }
 
+.estimated-completion-preview {
+    border-color: #cddcf4;
+    background: linear-gradient(135deg, #f4f8ff, #fff);
+}
+
+.estimated-completion-preview strong {
+    color: #2454a6;
+}
+
+.estimated-completion-preview small {
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+#customEstimatedDurationGroup {
+    margin-top: 12px;
+}
+
+#customEstimatedDurationGroup[hidden] {
+    display: none;
+}
+
 @media (max-width: 700px) {
 
     .technician-assignment {

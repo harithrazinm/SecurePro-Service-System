@@ -1661,7 +1661,7 @@ function render(data) {
             <article class="quick-fact">
                 <span>Appointment</span>
                 <strong>${esc(p.scheduled_date ? dateOnly(p.scheduled_date) : "Not scheduled")}</strong>
-                <small>${esc(p.scheduled_time || "Date and time pending")}</small>
+                <small>${esc(p.scheduled_time || "Date and time pending")}${p.estimated_completion_date ? ` · Est. completion ${esc(dateOnly(p.estimated_completion_date))}` : ""}</small>
             </article>
             <article class="quick-fact">
                 <span>Last activity</span>

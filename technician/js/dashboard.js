@@ -67,6 +67,7 @@ function renderRequests(){
               <div class="schedule-info">
                 <div class="schedule-item"><span class="schedule-icon">📅</span><div><small>Scheduled Date</small><strong>${escapeHtml(formatDateOnly(r.scheduled_date))}</strong></div></div>
                 <div class="schedule-item"><span class="schedule-icon">🕒</span><div><small>Scheduled Time</small><strong>${escapeHtml(time)}</strong></div></div>
+                ${r.estimated_completion_date ? `<div class="schedule-item"><span class="schedule-icon">✓</span><div><small>Est. Completion</small><strong>${escapeHtml(formatDateOnly(r.estimated_completion_date))}</strong></div></div>` : ""}
               </div>
               <div class="request-location"><span>📍</span><div><small>Customer</small><p>${escapeHtml(r.customer_name||"—")} · ${escapeHtml(r.customer_address||"Address not available")}</p></div></div>
             </div>

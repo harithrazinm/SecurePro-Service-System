@@ -83,6 +83,7 @@ function renderWork() {
       <div class="schedule-info">
        <div class="schedule-item"><span class="schedule-icon">📅</span><div><small>Scheduled</small><strong>${escapeHtml(formatDate(r.scheduled_date))}</strong></div></div>
        <div class="schedule-item"><span class="schedule-icon">🕒</span><div><small>Time</small><strong>${escapeHtml(time)}</strong></div></div>
+       ${r.estimated_completion_date ? `<div class="schedule-item"><span class="schedule-icon">✓</span><div><small>Est. completion</small><strong>${escapeHtml(formatDate(r.estimated_completion_date))}</strong></div></div>` : ""}
       </div>
       <div class="request-location"><span>📍</span><div><small>Location</small><p>${escapeHtml(r.customer_address || "Address not available")}</p></div></div>
     </div>

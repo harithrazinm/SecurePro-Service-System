@@ -877,6 +877,9 @@ function renderRequests(
                                     date
                                 )}
 
+                                ${request.schedule?.date ? `<span class="request-date">Scheduled: ${escapeHtml(formatDateOnly(request.schedule.date))}${request.schedule.time ? ` · ${escapeHtml(String(request.schedule.time).slice(0, 5))}` : ""}</span>` : ""}
+                                ${request.schedule?.estimated_completion_date ? `<span class="request-date">Est. completion: ${escapeHtml(formatDateOnly(request.schedule.estimated_completion_date))}</span>` : ""}
+
                                 ${isOverdue ? `<span class="request-overdue-badge">⚠ Overdue · ${escapeHtml(overdueInfo.reason)} (${escapeHtml(overdueAge)})</span>` : ""}
 
                             </td>
@@ -1053,6 +1056,15 @@ function formatDate(
         }
     );
 
+}
+
+function formatDateOnly(value) {
+    const raw = String(value || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "—";
+    const [year, month, day] = raw.split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("en-MY", {
+        day: "2-digit", month: "short", year: "numeric"
+    });
 }
 
 

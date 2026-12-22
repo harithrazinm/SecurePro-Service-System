@@ -2,6 +2,10 @@ const pool = require("../config/db");
 const crypto = require("crypto");
 const { deleteLocalMediaIfUnreferenced } = require("../services/mediaAccess");
 const { overdueSinceSql: REQUEST_OVERDUE_SINCE_SQL } = require("../services/requestOverdue");
+const {
+    normalizeEstimatedDuration,
+    calculateEstimatedCompletionDate
+} = require("../services/estimatedCompletion");
 
 
 /*
@@ -37,6 +41,9 @@ async function getRequests(req, res) {
 
                 DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS scheduled_date,
                 TIME_FORMAT(sr.scheduled_time, '%H:%i:%s') AS scheduled_time,
+                sr.estimated_duration_value,
+                sr.estimated_duration_unit,
+                DATE_FORMAT(sr.estimated_completion_date, '%Y-%m-%d') AS estimated_completion_date,
                 DATE_FORMAT(sr.assigned_at, '%Y-%m-%d %H:%i:%s') AS assigned_at,
                 ${REQUEST_OVERDUE_SINCE_SQL},
                 DATE_FORMAT(sr.technician_started_at, '%Y-%m-%d %H:%i:%s') AS technician_started_at,
@@ -214,7 +221,16 @@ async function getRequests(req, res) {
                                 request.scheduled_date,
 
                             time:
-                                request.scheduled_time
+                                request.scheduled_time,
+
+                            estimated_duration_value:
+                                request.estimated_duration_value,
+
+                            estimated_duration_unit:
+                                request.estimated_duration_unit,
+
+                            estimated_completion_date:
+                                request.estimated_completion_date
 
                         },
 
@@ -451,6 +467,7 @@ async function getJobPendingRequests(req, res) {
                     DATE_FORMAT(sr.updated_at, '%Y-%m-%d %H:%i:%s') AS updated_at,
                     DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS scheduled_date,
                     TIME_FORMAT(sr.scheduled_time, '%H:%i:%s') AS scheduled_time,
+                    DATE_FORMAT(sr.estimated_completion_date, '%Y-%m-%d') AS estimated_completion_date,
                     ${REQUEST_OVERDUE_SINCE_SQL},
                     DATE_FORMAT(sr.assigned_at, '%Y-%m-%d %H:%i:%s') AS assigned_at,
                     DATE_FORMAT(sr.technician_started_at, '%Y-%m-%d %H:%i:%s') AS technician_started_at,
@@ -584,6 +601,9 @@ ORDER BY
                         scheduled_time:
                             request.scheduled_time,
 
+                        estimated_completion_date:
+                            request.estimated_completion_date,
+
 
                         payment_proof_uploaded_at:
                             request.payment_proof_uploaded_at,
@@ -660,6 +680,7 @@ async function getRequestById(req, res) {
 
                     DATE_FORMAT(sr.scheduled_date, '%Y-%m-%d') AS scheduled_date_formatted,
                     TIME_FORMAT(sr.scheduled_time, '%H:%i:%s') AS scheduled_time_formatted,
+                    DATE_FORMAT(sr.estimated_completion_date, '%Y-%m-%d') AS estimated_completion_date_formatted,
                     DATE_FORMAT(sr.assigned_at, '%Y-%m-%d %H:%i:%s') AS assigned_at_formatted,
                     DATE_FORMAT(sr.admin_notes_updated_at, '%Y-%m-%d %H:%i:%s') AS admin_notes_updated_at_formatted,
                     DATE_FORMAT(sr.created_at, '%Y-%m-%d %H:%i:%s') AS created_at_formatted,
@@ -1303,9 +1324,27 @@ async function getRequestById(req, res) {
                         request.scheduled_date_formatted,
 
                     time:
-                        request.scheduled_time_formatted
+                        request.scheduled_time_formatted,
+
+                    estimated_completion_date:
+                        request.estimated_completion_date_formatted
 
                 },
+
+                scheduled_date:
+                    request.scheduled_date_formatted,
+
+                scheduled_time:
+                    request.scheduled_time_formatted,
+
+                estimated_duration_value:
+                    request.estimated_duration_value,
+
+                estimated_duration_unit:
+                    request.estimated_duration_unit,
+
+                estimated_completion_date:
+                    request.estimated_completion_date_formatted,
 
 
                 assigned_at:
@@ -1628,6 +1667,8 @@ async function updateRequest(req, res) {
             technician_id,
             scheduled_date,
             scheduled_time,
+            estimated_duration_value,
+            estimated_duration_unit,
             admin_notes,
             filled_by
         } = req.body;
@@ -1643,8 +1684,11 @@ async function updateRequest(req, res) {
                     status,
                     filled_by,
                     technician_id,
-                    scheduled_date,
+                    DATE_FORMAT(scheduled_date, '%Y-%m-%d') AS scheduled_date,
                     scheduled_time,
+                    estimated_duration_value,
+                    estimated_duration_unit,
+                    DATE_FORMAT(estimated_completion_date, '%Y-%m-%d') AS estimated_completion_date,
                     admin_notes
 
                 FROM service_requests
@@ -1947,6 +1991,48 @@ async function updateRequest(req, res) {
                 )
                 : request.scheduled_time;
 
+        let finalEstimatedDuration;
+        try {
+            finalEstimatedDuration =
+                estimated_duration_value !== undefined || estimated_duration_unit !== undefined
+                    ? normalizeEstimatedDuration(
+                        estimated_duration_value !== undefined
+                            ? estimated_duration_value
+                            : request.estimated_duration_value,
+                        estimated_duration_unit !== undefined
+                            ? estimated_duration_unit
+                            : request.estimated_duration_unit
+                    )
+                    : normalizeEstimatedDuration(
+                        request.estimated_duration_value,
+                        request.estimated_duration_unit
+                    );
+        } catch (error) {
+            return res.status(400).json({
+                success: false,
+                message: error.message || "Choose a valid estimated duration."
+            });
+        }
+
+        if (!finalTechnician) {
+            finalEstimatedDuration = null;
+        }
+
+        if (finalTechnician && technician_id !== undefined && !finalEstimatedDuration) {
+            return res.status(400).json({
+                success: false,
+                message: "Estimated completion time is required when assigning a technician."
+            });
+        }
+
+        const finalEstimatedCompletionDate = finalTechnician && finalScheduledDate && finalEstimatedDuration
+            ? calculateEstimatedCompletionDate(
+                finalScheduledDate,
+                finalEstimatedDuration.value,
+                finalEstimatedDuration.unit
+            )
+            : null;
+
 
         const finalAdminNotes =
             admin_notes !== undefined
@@ -1995,6 +2081,12 @@ async function updateRequest(req, res) {
                 scheduled_date = ?,
 
                 scheduled_time = ?,
+
+                estimated_duration_value = ?,
+
+                estimated_duration_unit = ?,
+
+                estimated_completion_date = ?,
 
                 assigned_at =
                     CASE
@@ -2059,6 +2151,12 @@ async function updateRequest(req, res) {
                 finalScheduledDate,
 
                 finalScheduledTime,
+
+                finalEstimatedDuration?.value || null,
+
+                finalEstimatedDuration?.unit || null,
+
+                finalEstimatedCompletionDate,
 
                 finalTechnician,
 
@@ -2206,6 +2304,15 @@ async function updateRequest(req, res) {
 
                 scheduled_time:
                     updated.scheduled_time,
+
+                estimated_duration_value:
+                    updated.estimated_duration_value,
+
+                estimated_duration_unit:
+                    updated.estimated_duration_unit,
+
+                estimated_completion_date:
+                    updated.estimated_completion_date,
 
                 admin_notes:
                     updated.admin_notes,
